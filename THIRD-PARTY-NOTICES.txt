@@ -1,0 +1,4 @@
+Swati includes:
+- Avro Phonetic rules and dictionary (OmicronLab) - Mozilla Public License 1.1 / 2.0 (see notes in index.html)
+- Kalpurush and Siyam Rupali ANSI fonts (OmicronLab) - SIL Open Font License 1.1, embedded in index.html
+- pako 2.1.0 inflate (Vitaly Puzrin, Andrei Tuputcyn) - MIT License, embedded in index.html
