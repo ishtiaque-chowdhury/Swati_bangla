@@ -2,7 +2,17 @@
 
 ফোনেটিক বাংলা টাইপিং, বিজয় → ইউনিকোড এবং ইউনিকোড → বিজয় রূপান্তর। সব কাজ ব্রাউজারেই হয়: লেখা কোথাও পাঠানো হয় না, আর একবার খোলার পর ইন্টারনেট ছাড়াও চলে।
 
-Phonetic Bangla typing plus Bijoy ⇄ Unicode conversion. Everything runs in the browser, and after the first visit it also works offline. You can install it as an app on Android, iPhone/iPad and Windows.
+Phonetic Bangla typing, Bangla voice typing, Word (.docx) export in the Kalpurush font, and Bijoy ⇄ Unicode conversion. Everything runs in the browser, and after the first visit it also works offline. You can install it as an app on Android, iPhone/iPad and Windows.
+
+## Voice typing
+
+Press **বলে লিখুন** and speak Bangla. The browser recognises the speech (Chrome uses Google's servers and Safari uses Apple's, so voice typing needs internet and https). Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
+
+The mic button works best in Google Chrome on computers and Android. Where it doesn't work (Firefox, or the iPhone home-screen app), use the keyboard's own microphone: Gboard has Bangla voice typing.
+
+## Word file
+
+**Word ফাইল (.docx) সংরক্ষণ** saves the text as a Word document in Kalpurush. The font is embedded in the file, so it looks the same on computers that don't have Kalpurush installed.
 
 ## Put it online
 

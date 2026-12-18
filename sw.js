@@ -1,5 +1,5 @@
 /* Swati service worker: keeps the app working offline. Cache name changes with every new build. */
-const CACHE = 'swati-ad5b4c91a7';
+const CACHE = 'swati-8971653cd0';
 const FILES = [
   "./",
   "index.html",
