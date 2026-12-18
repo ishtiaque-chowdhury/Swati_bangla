@@ -6,7 +6,7 @@ Phonetic Bangla typing, Bangla voice typing, Word (.docx) export in the Kalpurus
 
 ## Voice typing
 
-Press **বলে লিখুন** and speak Bangla. The browser recognises the speech (Chrome uses Google's servers and Safari uses Apple's, so voice typing needs internet and https). Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
+Press **বলে লিখুন** and speak Bangla, preferably in Google Chrome (the page says so when another browser is used). The first time, Swati asks Chrome whether it can download a Bangla speech-recognition model to the computer. If Chrome can, Swati shows a warning, then downloads and installs the model automatically, and voice typing works offline from then on. If Chrome can't (as of Chrome 158, Chrome offers no Bangla model yet), Swati explains that and, once you agree, uses Chrome's online recognition: Google's servers, so it needs internet. Safari uses Apple's servers. Voice typing needs https. Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
 
 The mic button works best in Google Chrome on computers and Android. Where it doesn't work (Firefox, or the iPhone home-screen app), use the keyboard's own microphone: Gboard has Bangla voice typing.
 

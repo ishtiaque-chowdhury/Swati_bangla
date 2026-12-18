@@ -237,6 +237,20 @@ textarea[readonly] { background: var(--card); }
 .vhelp ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; max-width: 80ch; }
 .vhelp .bn { font-family: var(--f-bangla); font-size: 18px; color: var(--ink); }
 
+dialog.mdlg { border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px 16px; max-width: min(520px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.3); font-family: var(--f-ui); }
+dialog.mdlg::backdrop { background: rgba(10, 18, 40, .45); }
+.mdlg h3 { margin: 0 0 10px; font-size: 20px; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+.mdlg h3 svg { width: 26px; height: 26px; color: var(--accent); flex: none; }
+.mdlg .mbody { font-size: 16px; line-height: 1.6; color: var(--ink-2); display: grid; gap: 8px; }
+.mdlg .mbody b { color: var(--ink); }
+.mdlg .mbody p { margin: 0; }
+.mdlg .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.mic[disabled] { opacity: .7; cursor: progress; }
+.vstat[data-busy="1"]::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: vspin .9s linear infinite; }
+@keyframes vspin { to { transform: rotate(360deg); } }
+
 /* ---------- যুক্তাক্ষর ---------- */
 .jk-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
 .jk-tools input { font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; width: min(100%, 320px);
@@ -341,6 +355,11 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
           <button class="mic" id="mic-btn" type="button" aria-pressed="false" title="কণ্ঠে লেখা চালু / বন্ধ (Alt + M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5h-1.8a4.2 4.2 0 0 1-8.4 0H6a6 6 0 0 0 5.1 5.9V20H8.5v2h7v-2h-2.6v-3.1A6 6 0 0 0 18 11z"/></svg><span id="mic-label">বলে লিখুন</span></button>
           <span class="vstat" id="mic-status" aria-live="polite">মাইক চেপে বাংলায় বলুন — লেখা কার্সরের জায়গায় বসবে।</span>
         </div>
+        <dialog class="mdlg" id="mic-dlg" aria-labelledby="mic-dlg-h">
+          <h3 id="mic-dlg-h"></h3>
+          <div class="mbody" id="mic-dlg-body"></div>
+          <div class="mbtns"><button class="btn" type="button" id="mic-dlg-no">বাতিল</button><button class="btn primary" type="button" id="mic-dlg-yes">ঠিক আছে</button></div>
+        </dialog>
         <div class="interim" id="mic-interim" hidden></div>
         <div class="alts" id="mic-alts" hidden></div>
         <div class="ed-wrap">
@@ -360,7 +379,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
             <li>স্পষ্ট করে, স্বাভাবিক গতিতে বলুন। বলা লেখাটি প্রথমে ধূসর রঙে দেখা যায়, থামলে কার্সরের জায়গায় বসে যায়। লেখার মাঝে ক্লিক করে কার্সর সরালে পরের কথা সেখানে বসবে।</li>
             <li>বিরামচিহ্ন বলে দিন: <span class="bn">দাঁড়ি</span> = ।, <span class="bn">কমা</span> = ,, <span class="bn">প্রশ্নবোধক চিহ্ন</span> = ?, <span class="bn">বিস্ময়সূচক চিহ্ন</span> = !, <span class="bn">নতুন লাইন</span>, <span class="bn">নতুন অনুচ্ছেদ</span>।</li>
             <li>ভুল শব্দ ঠিক করতে: শব্দটি বাছাই করুন, তারপর ইংরেজি অক্ষরে লিখুন (যেমন <code>shotto</code>)। পরামর্শের তালিকা থেকেও বেছে নিতে পারেন। সবশেষে বলা অংশের জন্য অন্য বিকল্প থাকলে মাইকের নিচে দেখা যাবে। <kbd>Ctrl</kbd> + <kbd>Z</kbd> চাপলে শেষ পরিবর্তন বাতিল হয়।</li>
-            <li>কণ্ঠ চেনার কাজটি ব্রাউজার করে: Chrome আপনার কণ্ঠ Google-এর সার্ভারে, Safari Apple-এর সার্ভারে পাঠায়, তাই ইন্টারনেট লাগে। টাইপ করা লেখা কোথাও পাঠানো হয় না।</li>
+            <li>কণ্ঠে লেখার জন্য Google Chrome ব্যবহার করুন। প্রথমবার মাইক চাপলে Swati দেখে নেয় Chrome বাংলা কণ্ঠ চেনার মডেল কম্পিউটারে ডাউনলোড করতে দেয় কি না। দিলে আপনাকে জানিয়ে মডেলটি নিজে থেকে ডাউনলোড ও ইনস্টল করা হয়; তারপর কণ্ঠে লেখা ইন্টারনেট ছাড়াই চলে, কণ্ঠ কম্পিউটারের বাইরে যায় না। মডেল না থাকলে Chrome কণ্ঠ Google-এর সার্ভারে পাঠিয়ে চেনে (Safari পাঠায় Apple-এর সার্ভারে), তখন ইন্টারনেট লাগে। টাইপ করা লেখা কোথাও পাঠানো হয় না।</li>
             <li>সবচেয়ে ভালো চলে কম্পিউটার ও Android-এর Google Chrome-এ। যেখানে মাইক বোতাম কাজ করে না (যেমন Firefox বা iPhone-এর হোম স্ক্রিন অ্যাপ), সেখানে ফোনের কিবোর্ডের মাইক (🎤) চেপে বলুন — Gboard-এ বাংলা ভয়েস টাইপিং আছে; লেখা এই বক্সেই আসবে এবং একইভাবে ঠিক করা যাবে।</li>
             <li><b>Word ফাইল (.docx) সংরক্ষণ</b> চাপলে পুরো লেখা কালপুরুষ ফন্টে Word ফাইল হয়ে নামবে। ফন্টটি ফাইলের ভেতরেই দেওয়া থাকে, তাই কালপুরুষ ইনস্টল না থাকা কম্পিউটারেও একই রকম দেখাবে।</li>
           </ul>
@@ -4687,7 +4706,8 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     rec.interimResults = true;
     rec.continuous = !IS_ANDROID;            // Android Chrome repeats results in continuous mode
     rec.maxAlternatives = 3;
-    rec.onstart = function () { vstatus('শুনছি… বাংলায় বলুন। থামাতে আবার মাইক চাপুন।'); };
+    if ('processLocally' in rec) rec.processLocally = !!V.local;   // on-device model (no audio leaves the computer)
+    rec.onstart = function () { vstatus('শুনছি' + (V.local ? ' (অফলাইন মডেল)' : '') + '… বাংলায় বলুন। থামাতে আবার মাইক চাপুন।'); };
     rec.onresult = function (ev) {
       if (V.rec !== rec) return;
       resetIdle();
@@ -4726,13 +4746,105 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     };
     rec.start();
   }
-  function startVoice() {
-    if (!SR) { vstatus(noVoiceText(), true); toast('এই ব্রাউজারে মাইক বোতাম কাজ করে না'); return; }
+  var VOICE_LANG = 'bn-BD';
+  var MIC_ICON = micBtn.querySelector('svg').outerHTML;
+  function isChrome() {
+    var ua = navigator.userAgentData;
+    if (ua && ua.brands) return ua.brands.some(function (b) { return /Google Chrome/.test(b.brand); });
+    return false;
+  }
+  // a small modal message; resolves true for the main button
+  function askUser(title, html, yes, no) {
+    var dlg = $('mic-dlg');
+    $('mic-dlg-h').innerHTML = MIC_ICON + '<span>' + esc(title) + '</span>';
+    $('mic-dlg-body').innerHTML = html;
+    $('mic-dlg-yes').textContent = yes;
+    $('mic-dlg-no').textContent = no || 'বাতিল';
+    $('mic-dlg-no').hidden = no === false;
+    if (typeof dlg.showModal !== 'function') {
+      return Promise.resolve(no === false ? true : window.confirm(title + '\n\n' + $('mic-dlg-body').textContent));
+    }
+    return new Promise(function (resolve) {
+      function done(v) {
+        $('mic-dlg-yes').onclick = $('mic-dlg-no').onclick = dlg.oncancel = null;
+        dlg.close(); resolve(v);
+      }
+      $('mic-dlg-yes').onclick = function () { done(true); };
+      $('mic-dlg-no').onclick = function () { done(false); };
+      dlg.oncancel = function (e) { e.preventDefault(); done(false); };
+      dlg.showModal();
+      $('mic-dlg-yes').focus();
+    });
+  }
+  var USE_CHROME = '<p>কণ্ঠে বাংলা লেখার জন্য <b>Google Chrome</b> ব্রাউজার ব্যবহার করুন (কম্পিউটার বা Android)।</p>';
+  function modelStatus() {
+    if (typeof SR.available !== 'function') return Promise.resolve('no-api');
+    return Promise.resolve().then(function () { return SR.available({ langs: [VOICE_LANG], processLocally: true }); })
+      .then(function (s) { return s || 'unavailable'; }, function () { return 'unavailable'; });
+  }
+  function installModel() {
+    var poll;
+    micBtn.disabled = true;
+    micStat.dataset.busy = '1';
+    vstatus('বাংলা কণ্ঠ চেনার মডেল ডাউনলোড ও ইনস্টল হচ্ছে… প্রথমবার কয়েক মিনিট লাগতে পারে, পাতাটি খোলা রাখুন।');
+    poll = setInterval(function () {
+      modelStatus().then(function (s) { if (s === 'downloading') vstatus('বাংলা কণ্ঠ মডেল ডাউনলোড হচ্ছে… পাতাটি খোলা রাখুন।'); });
+    }, 3000);
+    function end() { clearInterval(poll); micBtn.disabled = false; micStat.dataset.busy = ''; }
+    return Promise.resolve().then(function () { return SR.install({ langs: [VOICE_LANG], processLocally: true }); })
+      .then(function (ok) { end(); return ok ? modelStatus() : 'failed'; }, function () { end(); return 'failed'; })
+      .then(function (s) { return s === 'available'; });
+  }
+  function askOnline(reason) {
+    if (load('micOnline') === '1') return Promise.resolve(true);
+    return askUser('কণ্ঠে লেখা: অনলাইন', USE_CHROME + reason +
+      '<p>তাই আপনার কণ্ঠ চেনার জন্য Google-এর সার্ভারে পাঠানো হবে, এর জন্য ইন্টারনেট লাগবে। টাইপ করা লেখা কোথাও পাঠানো হয় না।</p>',
+      'অনলাইনে চালু করুন').then(function (ok) { if (ok) store('micOnline', '1'); return ok; });
+  }
+  // decide how to listen: 'local' (model on this computer), 'online', or null (cancelled)
+  function prepareVoice() {
+    return modelStatus().then(function (s) {
+      if (s === 'available') return 'local';
+      if (s === 'downloadable' || s === 'downloading') {
+        return askUser('বাংলা কণ্ঠ মডেল ডাউনলোড হবে', USE_CHROME +
+          '<p><b>সতর্কতা:</b> এখন বাংলা কণ্ঠ চেনার মডেল (Chrome-এর ভাষা প্যাক) এই কম্পিউটারে ডাউনলোড ও ইনস্টল হবে। এটি একবারই হয়; ফাইলটি বড়, তাই ধীর ইন্টারনেটে কয়েক মিনিট লাগতে পারে।</p>' +
+          '<p>এরপর কণ্ঠে লেখা ইন্টারনেট ছাড়াই চলবে, আর আপনার কণ্ঠ এই কম্পিউটারের বাইরে যাবে না।</p>',
+          'ডাউনলোড শুরু করুন').then(function (ok) {
+          if (!ok) { vstatus('মডেল ডাউনলোড বাতিল হয়েছে। আবার চাইলে মাইক চাপুন।'); return null; }
+          return installModel().then(function (done) {
+            if (done) { toast('বাংলা কণ্ঠ মডেল ইনস্টল হয়েছে'); return 'local'; }
+            return askOnline('<p>মডেলটি ডাউনলোড করা গেল না (ইন্টারনেট বা জায়গার সমস্যা হতে পারে)।</p>').then(function (ok2) { return ok2 ? 'online' : null; });
+          });
+        });
+      }
+      var why = s === 'no-api'
+        ? (isChrome() ? '<p>আপনার Chrome পুরনো, তাই কণ্ঠ মডেল ডাউনলোড করা যাচ্ছে না। Chrome আপডেট করলে (মেনু ⋮ › সাহায্য › Google Chrome সম্পর্কে) মডেল ডাউনলোডের সুযোগ আসবে।</p>'
+                      : '<p>এই ব্রাউজারে কণ্ঠ চেনার মডেল ডাউনলোড করা যায় না।</p>')
+        : '<p>এই কম্পিউটারের Chrome এখনো বাংলার কণ্ঠ-চেনার মডেল ডাউনলোড করতে দেয় না। Chrome বাংলা মডেল দিলেই Swati নিজে থেকে সেটি ডাউনলোড ও ইনস্টল করে নেবে।</p>';
+      return askOnline(why).then(function (ok) { return ok ? 'online' : null; });
+    });
+  }
+  function onMicPress() {
+    if (!SR) {
+      askUser('Google Chrome ব্যবহার করুন', USE_CHROME + '<p>' + esc(noVoiceText()) + '</p>', 'ঠিক আছে', false);
+      vstatus(noVoiceText(), true);
+      return;
+    }
+    var first = (!isChrome() && !V.chromeTold)
+      ? askUser('Google Chrome ব্যবহার করুন', USE_CHROME + '<p>আপনি অন্য ব্রাউজার ব্যবহার করছেন; এখানে বাংলা কণ্ঠ ঠিকমতো না-ও চিনতে পারে।</p>', 'এখানেই চেষ্টা করুন')
+        .then(function (ok) { V.chromeTold = ok; return ok; })
+      : Promise.resolve(true);
+    first.then(function (ok) { return ok ? prepareVoice() : null; }).then(function (mode) {
+      if (mode) startVoice(mode === 'local');
+    });
+  }
+  function startVoice(local) {
+    V.local = !!local;
     commitWord();
     if (!ed.value) { ed.setSelectionRange(0, 0); }
     V.want = true; V.fatal = false;
     setMicUI(true); resetIdle();
-    vstatus('মাইক চালু হচ্ছে… অনুমতি চাইলে Allow করুন।');
+    vstatus(V.local ? 'মাইক চালু হচ্ছে (কম্পিউটারের মডেল দিয়ে)… অনুমতি চাইলে Allow করুন।' : 'মাইক চালু হচ্ছে… অনুমতি চাইলে Allow করুন।');
     try { listen(); } catch (e) { V.want = false; setMicUI(false); vstatus('মাইক চালু করা গেল না: ' + e.message, true); }
   }
   function stopVoice() {
@@ -4742,7 +4854,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     if (rec) { try { rec.stop(); } catch (e) {} }
     if (!V.fatal) vstatus('মাইক বন্ধ। আবার বলতে মাইক চাপুন।');
   }
-  micBtn.addEventListener('click', function () { if (V.want) stopVoice(); else startVoice(); });
+  micBtn.addEventListener('click', function () { if (V.want) stopVoice(); else onMicPress(); });
   document.addEventListener('keydown', function (e) {
     if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyM') && !$('panel-ph').hidden) { e.preventDefault(); micBtn.click(); }
   });
