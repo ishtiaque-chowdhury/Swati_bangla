@@ -10392,13 +10392,14 @@ footer a { color: var(--ink-2); }
 /* phones with a notch / home bar, and the app installed on the home screen */
 .sky { padding-top: env(safe-area-inset-top, 0px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
-.app-btn { margin-left: auto; font: inherit; font-size: 14px; color: var(--night); background: var(--star); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.app-btn { margin-left: auto; font: inherit; font-size: 15px; font-weight: 600; color: var(--night); background: var(--star); border: 0; border-radius: 999px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+.app-btn[hidden] { display: none; }
 .app-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .app-btn + .privacy { margin-left: 0; }
 .ios-hint { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30;
   background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 12px 44px 12px 14px;
   box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 15px; line-height: 1.5; max-width: 520px; margin: 0 auto; }
-.ios-hint button { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: 0; background: none; color: var(--ink-2); font-size: 22px; cursor: pointer; }
+.ios-hint #ios-hint-close { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: 0; background: none; color: var(--ink-2); font-size: 22px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -10415,7 +10416,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
         <p>ফোনেটিকে ও কণ্ঠে বাংলা লেখা, আর বিজয় ⇄ ইউনিকোড রূপান্তর — এক জায়গায়</p>
       </div>
     </div>
-    <button class="app-btn" id="app-install" type="button" hidden>⤓ অ্যাপ হিসেবে ইনস্টল</button>
+    <button class="app-btn" id="app-install" type="button" hidden>⤓ অ্যাপ হিসেবে ইনস্টল করুন</button>
     <div class="privacy">সব কাজ আপনার ব্রাউজারেই হয় — লেখা কোথাও পাঠানো হয় না</div>
     <div class="credits">
       <div class="cr-main">স্বাতী — বিনামূল্যে, বিজ্ঞাপনহীন। ফোনেটিক টাইপিং অভ্র ফোনেটিক নিয়ম অনুসরণ করে।</div>
@@ -36530,40 +36531,99 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
 </script>
 
 
-<div class="ios-hint" id="ios-hint" role="dialog" aria-label="হোম স্ক্রিনে যোগ করুন" hidden>
-  স্বাতী অ্যাপের মতো ব্যবহার করতে: Safari-র নিচে <b>শেয়ার</b> বোতাম (□↑) চাপুন, তারপর <b>Add to Home Screen</b>।
-  ইন্টারনেট ছাড়াও চলবে।
+<div class="ios-hint" id="ios-hint" role="region" aria-label="অ্যাপ হিসেবে ইনস্টল" hidden>
+  স্বাতীকে ফোনে <b>অ্যাপ হিসেবে ইনস্টল</b> করুন — হোম স্ক্রিন থেকে খুলবে, ইন্টারনেট ছাড়াও চলবে।
+  <div style="margin-top:8px"><button class="app-btn" type="button" id="ios-hint-go" style="margin:0">⤓ ইনস্টল করুন</button></div>
   <button type="button" id="ios-hint-close" aria-label="বন্ধ করুন">×</button>
 </div>
+<dialog class="mdlg" id="inst-dlg" aria-labelledby="inst-dlg-h">
+  <h3 id="inst-dlg-h">⤓ <span>অ্যাপ হিসেবে ইনস্টল</span></h3>
+  <div class="mbody" id="inst-dlg-body"></div>
+  <div class="mbtns"><button class="btn primary" type="button" id="inst-dlg-ok">ঠিক আছে</button></div>
+</dialog>
 <script>
-/* Standalone app: works offline once opened (service worker), can be installed on Android, Windows and iPhone/iPad. */
+/* Standalone app: works offline once opened (service worker); can be installed on Android, iPhone/iPad, Windows and Mac. */
 (function () {
   'use strict';
-  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
   var web = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (web && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
-  var btn = document.getElementById('app-install'), deferred = null;
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e; btn.hidden = false;
-  });
-  btn.addEventListener('click', function () {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
-  });
-  window.addEventListener('appinstalled', function () { btn.hidden = true; });
-  // iPhone / iPad: Safari has no install button, so explain "Add to Home Screen" once
-  var ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var ua = navigator.userAgent;
+  var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(ua);
+  var inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly|; wv\)/i.test(ua);
+  var btn = document.getElementById('app-install'), deferred = null, installed = false;
+  var dlg = document.getElementById('inst-dlg'), body = document.getElementById('inst-dlg-body');
+  var hint = document.getElementById('ios-hint');
+  function step(list) { return '<ol style="margin:0;padding-left:22px;display:grid;gap:6px">' + list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'; }
+  function guide() {
+    if (!web) return '<p>ফাইল থেকে খোলা পাতা ইনস্টল করা যায় না। ওয়েব ঠিকানাটি খুলুন (যেমন <b>https://…github.io/swati_bangla/</b>), তারপর আবার এই বোতাম চাপুন।</p>';
+    if (inApp) return '<p>পাতাটি Facebook / Messenger / অন্য অ্যাপের ভেতরের ব্রাউজারে খোলা — এখানে ইনস্টল করা যায় না।</p>' +
+      step(['ওপরে বা নিচের <b>⋮</b> বা <b>•••</b> মেনু চাপুন।',
+            ios ? '<b>Open in Safari</b> (বা Open in browser) চাপুন।' : '<b>Open in Chrome</b> (বা Open in browser) চাপুন।',
+            'নতুন খোলা ব্রাউজারে আবার <b>⤓ অ্যাপ হিসেবে ইনস্টল করুন</b> চাপুন।']);
+    if (ios) {
+      var crios = /CriOS/.test(ua), other = /FxiOS|EdgiOS|OPiOS/.test(ua);
+      return (crios
+        ? step(['Chrome-এর ঠিকানা-বারের ডানে <b>Share</b> বোতাম <b>□↑</b> চাপুন (না দেখলে <b>•••</b> → <b>Share</b>)।',
+                'তালিকা একটু ওপরে টেনে <b>Add to Home Screen</b> চাপুন।',
+                'ডানে ওপরে <b>Add</b> চাপুন।'])
+        : other
+        ? step(['ব্রাউজারের মেনু (<b>☰</b> বা <b>•••</b>) থেকে <b>Share</b> চাপুন।', '<b>Add to Home Screen</b> চাপুন।', '<b>Add</b> চাপুন।'])
+        : step(['Safari-র নিচে (বা ওপরে) <b>Share</b> বোতাম <b>□↑</b> চাপুন। iOS 26-এ আগে <b>•••</b> চাপুন, তারপর <b>Share</b>।',
+                'তালিকা একটু ওপরে টেনে <b>Add to Home Screen</b> চাপুন (না দেখলে <b>View More</b>)।',
+                '<b>Open as Web App</b> চালু রাখুন, তারপর <b>Add</b> চাপুন।'])) +
+        '<p>হোম স্ক্রিনে <b>স্বাতী লিখন</b> আইকন আসবে; সেখান থেকে খুললে ইন্টারনেট ছাড়াও চলবে। (iOS ১৬.৪ বা নতুন হলে Chrome থেকেও করা যায়।)</p>';
+    }
+    if (android) {
+      var samsung = /SamsungBrowser/.test(ua), firefox = /Firefox/.test(ua), edge = /EdgA/.test(ua);
+      return (samsung
+        ? step(['নিচে ডানে <b>☰</b> মেনু চাপুন (বা ঠিকানা-বারে <b>⤓</b> আইকন থাকলে সেটি)।', '<b>Add page to</b> → <b>Home screen</b> চাপুন।', '<b>Add</b> চাপুন।'])
+        : firefox
+        ? step(['ওপরে বা নিচে <b>⋮</b> মেনু চাপুন।', '<b>Add app to Home screen</b> (বা <b>Install</b>) চাপুন।', '<b>Add</b> চাপুন।'])
+        : edge
+        ? step(['নিচে <b>•••</b> মেনু চাপুন।', '<b>Add to phone</b> চাপুন।', '<b>Install</b> চাপুন।'])
+        : step(['Chrome-এর ওপরে ডানে <b>⋮</b> মেনু চাপুন।', '<b>Add to Home screen</b> (বা <b>Install app</b>) চাপুন।', '<b>Install</b> চাপুন (জিজ্ঞেস করলে <b>Install</b> বেছে নিন, Create shortcut নয়)।'])) +
+        '<p>হোম স্ক্রিনে বা অ্যাপ-তালিকায় <b>স্বাতী লিখন</b> আইকন আসবে; সেখান থেকে খুললে ইন্টারনেট ছাড়াও চলবে।</p>';
+    }
+    if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|Firefox/.test(ua))
+      return step(['Safari-র মেনুতে <b>File</b> → <b>Add to Dock…</b>', '<b>Add</b> চাপুন।']);
+    return step(['Chrome বা Edge-এর ঠিকানা-বারের ডানে <b>ইনস্টল আইকন</b> (⊕ বা ⤓) চাপুন।',
+                 'না থাকলে: <b>⋮</b> মেনু → <b>Cast, save and share</b> → <b>Install page as app…</b> (Edge: <b>•••</b> → <b>Apps</b> → <b>Install this site as an app</b>)।',
+                 '<b>Install</b> চাপুন।']);
+  }
+  function showGuide() {
+    body.innerHTML = guide();
+    if (dlg.showModal) { try { dlg.showModal(); return; } catch (e) {} }
+    window.alert(body.textContent);
+  }
+  function install() {
+    if (deferred) {                     // Chrome / Edge / Samsung offered its own install window
+      var d = deferred; deferred = null;
+      d.prompt();
+      d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') done(); }, function () {});
+      return;
+    }
+    showGuide();
+  }
+  function done() { installed = true; btn.hidden = true; hint.hidden = true; }
+  document.getElementById('inst-dlg-ok').addEventListener('click', function () { dlg.close(); });
+  btn.addEventListener('click', install);
+  document.getElementById('ios-hint-go').addEventListener('click', function () { hint.hidden = true; install(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', done);
+  if (!standalone) btn.hidden = false;   // always offered, unless already opened as the installed app
+  // phones: a one-time reminder at the bottom
   var seen = false; try { seen = localStorage.getItem('swati.iosHint') === '1'; } catch (e) {}
-  if (web && ios && !standalone && !seen) {
-    var hint = document.getElementById('ios-hint');
-    setTimeout(function () { hint.hidden = false; }, 1500);
+  if ((ios || android) && !standalone && !seen) {
+    setTimeout(function () { if (!installed) hint.hidden = false; }, 1500);
     document.getElementById('ios-hint-close').addEventListener('click', function () {
       hint.hidden = true; try { localStorage.setItem('swati.iosHint', '1'); } catch (e) {}
     });
   }
+  window.SwatiInstall = { guide: guide, install: install };
 })();
 </script>
 
