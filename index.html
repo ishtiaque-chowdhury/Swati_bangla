@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>স্বাতী বাংলা লিখন v4.0 — ফোনেটিকে ও কণ্ঠে বাংলা লেখা</title>
+<title>স্বাতী বাংলা লিখন v4.1 — ফোনেটিকে ও কণ্ঠে বাংলা লেখা</title>
 <meta name="description" content="স্বাতী — ফোনেটিক বাংলা টাইপিং, বিজয় থেকে ইউনিকোড এবং ইউনিকোড থেকে বিজয় রূপান্তর।">
 <meta name="theme-color" content="#13234a">
 <meta name="color-scheme" content="light dark">
@@ -10411,7 +10411,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
         <path d="M24 2 L28.2 19.8 L46 24 L28.2 28.2 L24 46 L19.8 28.2 L2 24 L19.8 19.8 Z"/>
       </svg>
       <div class="brand">
-        <h1>স্বাতী বাংলা লিখন <small>v4.0</small></h1>
+        <h1>স্বাতী বাংলা লিখন <small>v4.1</small></h1>
         <p>ফোনেটিকে ও কণ্ঠে বাংলা লেখা, আর বিজয় ⇄ ইউনিকোড রূপান্তর — এক জায়গায়</p>
       </div>
     </div>
@@ -35907,7 +35907,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         } catch (err) { post({ type: 'error', message: String((err && err.message) || err) }); }
       } else if (m.type === 'transcribe') {
         try {
-          var out = await asr(m.audio, { language: 'bengali', task: 'transcribe', max_new_tokens: 160, no_repeat_ngram_size: 4 });
+          // Bangla letters take about two Whisper tokens each, so the same few tokens recur all the time in normal
+          // text: blocking repeated token groups (no_repeat_ngram_size) breaks the words. Loops are trimmed afterwards instead.
+          var out = await asr(m.audio, { language: 'bengali', task: 'transcribe', max_new_tokens: 400 });
           post({ type: 'text', id: m.id, text: ((out && out.text) || '').trim() });
         } catch (err) { post({ type: 'text', id: m.id, text: '', error: String((err && err.message) || err) }); }
       }
@@ -35984,9 +35986,28 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         : 'আবার চেষ্টা করুন।';
     return 'বাংলা কণ্ঠ মডেল চালু করা গেল না। ' + why + ' (কারিগরি তথ্য: ' + m.slice(0, 160) + ')';
   }
+  // the model occasionally gets stuck repeating a word or phrase; keep at most two copies (three for a single word)
+  function trimLoops(t) {
+    var w = t.split(' ');
+    for (var n = 1; n <= 8; n++) {
+      var keep = n === 1 ? 3 : 2, out = [];
+      for (var i = 0; i < w.length; ) {
+        var unit = w.slice(i, i + n).join(' '), reps = 1;
+        while (i + (reps + 1) * n <= w.length && w.slice(i + reps * n, i + (reps + 1) * n).join(' ') === unit) reps++;
+        if (reps > keep) { for (var r = 0; r < keep; r++) out.push.apply(out, w.slice(i, i + n)); i += reps * n; }
+        else { out.push(w[i]); i++; }
+      }
+      w = out;
+    }
+    return w.join(' ');
+  }
+  function cleanText(t) {
+    t = String(t || '').replace(/\uFFFD/g, '').replace(/\s+/g, ' ').trim();
+    return trimLoops(t);
+  }
   function gotText(d) {
     M.busy = false;
-    var t = (d.text || '').replace(/\s+/g, ' ').trim();
+    var t = cleanText(d.text);
     // Whisper sometimes "hears" a few stock words in silence; skip empty or punctuation-only results
     if (t && !/^[\s.,।!?…-]*$/.test(t) && !/^(\[.*\]|\(.*\))$/.test(t)) insertSpoken(t, []);
     pumpQueue();
@@ -36002,21 +36023,60 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     interimEl.textContent = 'লিখছি…'; interimEl.hidden = false;
     M.host.send({ type: 'transcribe', id: M.nextId++, audio: audio }, M.mode === 'worker' ? [audio.buffer] : []);
   }
-  // 48 kHz (or whatever the device uses) -> 16 kHz mono, as Whisper expects
+  // 48 kHz / 44.1 kHz (whatever the device uses) -> 16 kHz mono, as Whisper expects.
+  // A windowed-sinc low-pass filter first, so sounds above 8 kHz don't fold back into the speech band.
+  var FIR = {};
+  function lowpass(rate) {
+    if (FIR[rate]) return FIR[rate];
+    var half = 40, fc = 7400 / rate, taps = new Float32Array(2 * half + 1), sum = 0;
+    for (var k = 0; k <= 2 * half; k++) {
+      var x = k - half, h = x === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * x) / (Math.PI * x);
+      var w = 0.42 - 0.5 * Math.cos(Math.PI * k / half) + 0.08 * Math.cos(2 * Math.PI * k / half);   // Blackman window
+      taps[k] = h * w; sum += taps[k];
+    }
+    for (k = 0; k < taps.length; k++) taps[k] /= sum;
+    return (FIR[rate] = taps);
+  }
   function to16k(chunks, rate) {
     var n = 0; chunks.forEach(function (c) { n += c.length; });
     var all = new Float32Array(n), o = 0;
     chunks.forEach(function (c) { all.set(c, o); o += c.length; });
-    if (rate === 16000) return all;
-    var ratio = rate / 16000, out = new Float32Array(Math.floor(n / ratio));
-    for (var i = 0; i < out.length; i++) {
-      var a = Math.floor(i * ratio), b = Math.min(n, Math.floor((i + 1) * ratio)), sum = 0;
-      for (var j = a; j < b; j++) sum += all[j];
-      out[i] = sum / Math.max(1, b - a);
+    var out;
+    if (rate === 16000) out = all;
+    else {
+      var ratio = rate / 16000, taps = lowpass(rate), half = (taps.length - 1) / 2;
+      out = new Float32Array(Math.floor(n / ratio));
+      var at = function (j) {               // filtered sample at integer position j
+        var acc = 0, k0 = Math.max(0, half - j), k1 = Math.min(taps.length - 1, half + (n - 1 - j));
+        for (var k = k0; k <= k1; k++) acc += taps[k] * all[j + k - half];
+        return acc;
+      };
+      for (var i = 0; i < out.length; i++) {
+        var pos = i * ratio, j = Math.floor(pos), f = pos - j;
+        out[i] = f < 1e-6 || j + 1 >= n ? at(j) : at(j) * (1 - f) + at(j + 1) * f;
+      }
+    }
+    var peak = 0;
+    for (i = 0; i < out.length; i++) { var v = out[i] < 0 ? -out[i] : out[i]; if (v > peak) peak = v; }
+    if (peak > 0.002 && (peak < 0.5 || peak > 0.99)) {       // quiet voices brought up to a normal level (at most 8x)
+      var g = Math.min(8, 0.8 / peak);
+      for (i = 0; i < out.length; i++) out[i] *= g;
     }
     return out;
   }
-  // simple voice-activity detection: a phrase ends after ~0.8 s of quiet, or at 14 s
+  // voice-activity detection: a phrase ends after ~0.7 s of quiet (0.3 s once it is 8 s long).
+  // Speech that runs past 13 s without a pause is cut at its quietest moment, so words aren't split in half.
+  function rmsOf(b) { var s = 0; for (var i = 0; i < b.length; i++) s += b[i] * b[i]; return Math.sqrt(s / b.length); }
+  function splitSegment(rate) {
+    var seg = M.seg, look = Math.min(seg.length - 2, Math.ceil(2.5 * rate / seg[0].length)), best = seg.length - 1, low = Infinity;
+    for (var j = seg.length - 1; j >= seg.length - look; j--) { var r = rmsOf(seg[j]); if (r < low) { low = r; best = j; } }
+    var first = seg.slice(0, best + 1), rest = seg.slice(best + 1), d = 0;
+    rest.forEach(function (c) { d += c.length / rate; });
+    M.queue.push(to16k(first, rate));
+    M.seg = rest.length ? rest : null; M.segDur = d; M.voiced = d; M.silent = 0;
+    if (!M.seg) M.pre = [];
+    pumpQueue();
+  }
   function onAudio(buf, rate) {
     var sum = 0;
     for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
@@ -36025,12 +36085,13 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var copy = new Float32Array(buf);
     if (!M.seg) {
       if (rms > thr) { M.seg = M.pre.slice(); M.seg.push(copy); M.voiced = dur; M.silent = 0; M.segDur = dur * M.seg.length; resetIdle(); }
-      else { M.noise = M.noise * 0.95 + rms * 0.05; M.pre.push(copy); if (M.pre.length > 4) M.pre.shift(); }
+      else { M.noise = M.noise * 0.95 + rms * 0.05; M.pre.push(copy); while (M.pre.length > Math.ceil(0.4 * rate / buf.length)) M.pre.shift(); }
       return;
     }
     M.seg.push(copy); M.segDur += dur;
     if (rms > thr) { M.voiced += dur; M.silent = 0; resetIdle(); } else M.silent += dur;
-    if (M.silent >= 0.8 || M.segDur >= 14) endSegment(rate);
+    if (M.silent >= (M.segDur >= 8 ? 0.3 : 0.7)) endSegment(rate);
+    else if (M.segDur >= 13) splitSegment(rate);
   }
   function endSegment(rate) {
     var seg = M.seg; M.seg = null; M.pre = [];
@@ -36038,27 +36099,46 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     M.queue.push(to16k(seg, rate || (M.ctx && M.ctx.sampleRate) || 48000));
     pumpQueue();
   }
+  // runs on the audio thread: hands the page 2048-sample blocks of microphone sound
+  var TAP_SRC = "class SwatiTap extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(2048); this.n = 0; }" +
+    " process(inputs) { var c = inputs[0] && inputs[0][0]; if (c) { for (var k = 0; k < c.length; k++) { this.b[this.n++] = c[k];" +
+    " if (this.n === 2048) { this.port.postMessage(this.b, [this.b.buffer]); this.b = new Float32Array(2048); this.n = 0; } } } return true; } }" +
+    " registerProcessor('swati-tap', SwatiTap);";
   function startCapture() {
     var AC = window.AudioContext || window.webkitAudioContext;
     M.ctx = new AC();                                    // created during the tap, so iPhone allows it
     var ctx = M.ctx;
-    return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    // phone call-style processing (echo cancelling, noise suppression) muddles speech for the model, so it is turned off
+    return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } })
       .then(function (stream) {
         if (M.ctx !== ctx) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
         M.stream = stream;
         M.src = ctx.createMediaStreamSource(stream);
-        M.node = ctx.createScriptProcessor(4096, 1, 1);
-        M.node.onaudioprocess = function (e) { if (M.on) onAudio(e.inputBuffer.getChannelData(0), ctx.sampleRate); };
-        M.src.connect(M.node);
-        var mute = ctx.createGain(); mute.gain.value = 0;        // keeps the processor running without playing the voice back
-        M.node.connect(mute); mute.connect(ctx.destination);
-        if (ctx.state === 'suspended') ctx.resume();
+        var mute = ctx.createGain(); mute.gain.value = 0;        // keeps the processing running without playing the voice back
+        mute.connect(ctx.destination);
+        function scriptTap() {
+          M.node = ctx.createScriptProcessor(4096, 1, 1); M.tap = 'script';
+          M.node.onaudioprocess = function (e) { if (M.on) onAudio(e.inputBuffer.getChannelData(0), ctx.sampleRate); };
+          M.src.connect(M.node); M.node.connect(mute);
+        }
+        var ready = Promise.resolve();
+        if (ctx.audioWorklet && window.AudioWorkletNode) {
+          var url = URL.createObjectURL(new Blob([TAP_SRC], { type: 'text/javascript' }));
+          ready = ctx.audioWorklet.addModule(url).then(function () {
+            if (M.ctx !== ctx) return;
+            M.node = new AudioWorkletNode(ctx, 'swati-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+            M.tap = 'worklet';
+            M.node.port.onmessage = function (e) { if (M.on && M.ctx === ctx) onAudio(e.data, ctx.sampleRate); };
+            M.src.connect(M.node); M.node.connect(mute);
+          }).catch(function (e) { M.log.push('worklet: ' + ((e && e.message) || e)); if (M.ctx === ctx) scriptTap(); });
+        } else scriptTap();
+        return ready.then(function () { if (ctx.state === 'suspended') return ctx.resume(); });
       });
   }
   function stopCapture() {
     if (M.seg) endSegment(M.ctx && M.ctx.sampleRate);
     M.on = false;
-    try { if (M.node) M.node.disconnect(); if (M.src) M.src.disconnect(); } catch (e) {}
+    try { if (M.node) { if (M.node.port) M.node.port.onmessage = null; M.node.disconnect(); } if (M.src) M.src.disconnect(); } catch (e) {}
     if (M.stream) M.stream.getTracks().forEach(function (t) { t.stop(); });
     if (M.ctx) { try { M.ctx.close(); } catch (e) {} }
     M.ctx = M.stream = M.node = M.src = null; M.seg = null; M.pre = [];
@@ -36124,7 +36204,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       });
     });
   }
-  window.SwatiVoice = { log: M.log, model: M, onAudio: onAudio, endSegment: endSegment, gotText: gotText, engine: function () { return useModelEngine() ? 'model' : 'browser'; } };
+  window.SwatiVoice = { log: M.log, model: M, onAudio: onAudio, endSegment: endSegment, gotText: gotText, to16k: to16k, cleanText: cleanText, engine: function () { return useModelEngine() ? 'model' : 'browser'; } };
   function useModelEngine() { return IS_APPLE_WEBKIT || !SR; }
   function onMicPress() {
     if (useModelEngine()) { onMicPressModel(); return; }
@@ -36303,7 +36383,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     add('docProps/core.xml', XML + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
       'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-      '<dc:title>স্বাতী বাংলা লিখন</dc:title><dc:creator>স্বাতী বাংলা লিখন v4.0</dc:creator><dc:language>bn-BD</dc:language>' +
+      '<dc:title>স্বাতী বাংলা লিখন</dc:title><dc:creator>স্বাতী বাংলা লিখন v4.1</dc:creator><dc:language>bn-BD</dc:language>' +
       '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
       '</cp:coreProperties>');
     add('docProps/app.xml', XML + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Swati</Application></Properties>');
