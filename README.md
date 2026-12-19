@@ -1,4 +1,4 @@
-# স্বাতী (Swati)
+# স্বাতী বাংলা লিখন v4.0 (Swati)
 
 ফোনেটিক বাংলা টাইপিং, বিজয় → ইউনিকোড এবং ইউনিকোড → বিজয় রূপান্তর। সব কাজ ব্রাউজারেই হয়: লেখা কোথাও পাঠানো হয় না, আর একবার খোলার পর ইন্টারনেট ছাড়াও চলে।
 
@@ -6,9 +6,10 @@ Phonetic Bangla typing, Bangla voice typing, Word (.docx) export in the Kalpurus
 
 ## Voice typing
 
-Press **বলে লিখুন** and speak Bangla, preferably in Google Chrome (the page says so when another browser is used). The first time, Swati asks Chrome whether it can download a Bangla speech-recognition model to the computer. If Chrome can, Swati shows a warning, then downloads and installs the model automatically, and voice typing works offline from then on. If Chrome can't (as of Chrome 158, Chrome offers no Bangla model yet), Swati explains that and, once you agree, uses Chrome's online recognition: Google's servers, so it needs internet. Safari uses Apple's servers. Voice typing needs https. Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
+Press **বলে লিখুন** and speak Bangla. Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
 
-The mic button works best in Google Chrome on computers and Android. Where it doesn't work (Firefox, or the iPhone home-screen app), use the keyboard's own microphone: Gboard has Bangla voice typing.
+- **Windows, Android and Mac with Google Chrome:** Chrome's own recognition is used. It's fast, needs internet, and sends the voice to Google. If Chrome ever offers a downloadable Bangla model, Swati installs it automatically after a warning.
+- **iPhone, iPad (Safari or Chrome) and Safari on Mac:** Apple has no Bangla speech recognition, so Swati uses its own Bangla speech model, a Whisper-small model fine-tuned for Bangla (Apache-2.0). The first press warns that about 300 MB will be downloaded, then downloads it from Hugging Face. After that it works offline and the voice never leaves the device. Text appears a few seconds after each phrase. It works best on newer phones (iPhone from 2020 on) and needs iOS 16.4 or newer. If the site isn't opened for a long time, iPhone may clear the stored model; adding Swati to the Home Screen prevents that.
 
 ## Word file
 
@@ -19,7 +20,7 @@ The mic button works best in Google Chrome on computers and Android. Where it do
 The folder is a plain static website with no build step, no server code and no outside links (fonts and libraries are included).
 
 **GitHub Pages**
-1. Create a repository, for example `swati`, and upload **all** files in this folder (keep the `icons` folder and the `.nojekyll` file).
+1. Create a repository, for example `swati`, and upload **all** files in this folder (keep the `icons` folder; the hidden `.nojekyll` file is optional).
 2. Go to Settings › Pages. Under "Build and deployment", choose *Deploy from a branch*, then pick `main` and `/ (root)`, and click Save.
 3. After a minute the app is at `https://<your-user-name>.github.io/swati/`.
 
