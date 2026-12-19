@@ -1,49 +1,56 @@
-# স্বাতী বাংলা লিখন v4.1 (Swati)
+# স্বাতী কীবোর্ড (Swati Keyboard)
 
-ফোনেটিক বাংলা টাইপিং, বিজয় → ইউনিকোড এবং ইউনিকোড → বিজয় রূপান্তর। সব কাজ ব্রাউজারেই হয়: লেখা কোথাও পাঠানো হয় না, আর একবার খোলার পর ইন্টারনেট ছাড়াও চলে।
+A Bangla keyboard built from Swati's own engine (Avro Phonetic rules, the 1.6 lakh-word Avro dictionary and Swati's word memory).
 
-Phonetic Bangla typing, Bangla voice typing, Word (.docx) export in the Kalpurush font, and Bijoy ⇄ Unicode conversion. Everything runs in the browser, and after the first visit it also works offline. You can install it as an app on Android, iPhone/iPad and Windows.
+| | Web | Android | iPhone / iPad |
+|---|---|---|---|
+| Phonetic (Avro): `ami` → আমি | ✓ | ✓ | ✓ |
+| Word suggestions (phonetic and Bangla letters) | ✓ | ✓ | ✓ |
+| Fixed Bangla-letter layout | ✓ | ✓ | ✓ |
+| Voice typing (spoken দাঁড়ি, কমা… become punctuation) | ✓ in Chrome | ✓ phone's recogniser | ✗ (Apple doesn't allow it) |
+| Types in every app | – (types inside the page) | ✓ | ✓ |
 
-## Voice typing
+Tap **অ⇄** (or the mode button above the keys) to switch: ফোনেটিক → বাংলা → English.
 
-Press **বলে লিখুন** and speak Bangla. Text goes in where the cursor is. If a word comes out wrong, select it and type it phonetically (for example `shotto`), and the right Bangla word replaces it. You can say punctuation: দাঁড়ি, কমা, প্রশ্নবোধক চিহ্ন, বিস্ময়সূচক চিহ্ন, নতুন লাইন, নতুন অনুচ্ছেদ.
+## Folders
 
-- **Windows, Android and Mac with Google Chrome:** Chrome's own recognition is used. It's fast, needs internet, and sends the voice to Google. If Chrome ever offers a downloadable Bangla model, Swati installs it automatically after a warning.
-- **iPhone, iPad (Safari or Chrome) and Safari on Mac:** Apple has no Bangla speech recognition, so Swati uses its own Bangla speech model, a Whisper-small model fine-tuned for Bangla (Apache-2.0). The first press warns that about 300 MB will be downloaded, then downloads it from Hugging Face. After that it works offline and the voice never leaves the device. Text appears a few seconds after each phrase. It works best on newer phones (iPhone from 2020 on) and needs iOS 16.4 or newer. If the site isn't opened for a long time, iPhone may clear the stored model; adding Swati to the Home Screen prevents that.
+```
+shared/     the one copy of the engine and keyboard logic. Change things here.
+  avro-phonetic.js, swati-suggest.js, avro-dict.json.gz   from Swati (OmicronLab Avro, MPL)
+  layouts.js          every key of every layout
+  keyboard-core.js    what each key does (used by all three)
+  keyboard-ui.js, keyboard.css   drawing and touch (web and Android)
+web/        keyboard.html: one self-contained page
+android/    Android Studio project (Kotlin)
+ios/        Xcode project spec (Swift) for the iPhone keyboard
+build.py    copies shared/ into web, android and ios. Run it after any change in shared/.
+```
 
-## Word file
+## Web
 
-**Word ফাইল (.docx) সংরক্ষণ** saves the text as a Word document in Kalpurush. The font is embedded in the file, so it looks the same on computers that don't have Kalpurush installed.
+Upload `web/keyboard.html` to the Swati repository next to `index.html`. It will be at
+`https://ishtiaque-chowdhury.github.io/Swati_bangla/keyboard.html`. It works offline once opened, and the phone's own keyboard stays closed while you type in it.
+Voice typing needs Chrome (Android, Windows, Mac) and internet. Speech goes to Google, as in Swati.
 
-## Put it online
+## Android
 
-The folder is a plain static website with no build step, no server code and no outside links (fonts and libraries are included).
+1. Install **Android Studio** (free), then choose **File › Open** and pick the `android` folder. Let it sync; the first time it downloads Gradle and the Android SDK.
+2. Connect your phone with USB debugging on, then press **Run ▶**. Or use **Build › Build App Bundle(s) / APK(s) › Build APK(s)** and copy the APK to the phone.
+3. Open **স্বাতী কীবোর্ড** on the phone and follow the three steps: turn it on in Settings, pick it, and allow the microphone if you want voice typing.
 
-**GitHub Pages**
-1. Create a repository, for example `swati`, and upload **all** files in this folder (keep the `icons` folder; the hidden `.nojekyll` file is optional).
-2. Go to Settings › Pages. Under "Build and deployment", choose *Deploy from a branch*, then pick `main` and `/ (root)`, and click Save.
-3. After a minute the app is at `https://<your-user-name>.github.io/swati/`.
+Android shows a standard warning when you turn on any keyboard that isn't from the phone's maker. Swati's keyboard has no internet permission, so it cannot send what you type anywhere. Voice typing uses the phone's speech recogniser (usually Google). Bangla must be available there.
 
-**Any other host** (Netlify, Cloudflare Pages, Vercel, cPanel, nginx, Apache…): upload the folder as it is. It works in a sub-folder too, because every path is relative.
+To publish on Google Play: **Build › Generate Signed App Bundle**, then upload it in the Play Console (one-time $25 developer fee).
 
-Use **https**. Installing as an app and working offline need it (GitHub Pages and the hosts above use https automatically).
+## iPhone / iPad
 
-## Install as an app
+You need a Mac with Xcode.
+1. `brew install xcodegen`, then run `xcodegen` inside the `ios` folder and open `SwatiKeyboard.xcodeproj`.
+2. In **Signing & Capabilities**, choose your Apple ID team for both targets. With a free Apple ID the app runs on your own phone for 7 days at a time. The App Store needs the $99/year developer program.
+3. Run it on the phone, then go to **Settings › General › Keyboard › Keyboards › Add New Keyboard › স্বাতী বাংলা**.
 
-| Device | How |
-|---|---|
-| Android (Chrome, Edge, Samsung Internet) | Tap **⤓ অ্যাপ হিসেবে ইনস্টল** at the top, or menu ⋮ › *Install app / Add to Home screen* |
-| iPhone / iPad (Safari) | Share button (□↑) › **Add to Home Screen** (the page shows this hint once) |
-| Windows (Edge or Chrome) | Click **⤓ অ্যাপ হিসেবে ইনস্টল**, or the install icon in the address bar. Swati then shows up in the Start menu |
-
-## Without a server
-
-Double-click `index.html` and it opens in your browser, so you can use it straight from a USB stick or a shared folder. The app install and the offline cache need the hosted (https) version.
-
-## Updating
-
-Replace the files and upload them again. `sw.js` holds a version number that changes with every build, so installed apps pick up the new version the next time they're opened online.
+The iPhone keyboard doesn't ask for "Full Access", so it can't use the internet. Apple doesn't let keyboards use the microphone, so there is no voice key. Use the web keyboard or Swati for voice.
 
 ## Licences
 
-See `THIRD-PARTY-NOTICES.txt`. In short: Avro Phonetic (MPL), the Kalpurush and Siyam Rupali fonts (SIL OFL 1.1), and pako (MIT).
+The Avro Phonetic code and dictionary are © OmicronLab under the Mozilla Public License (see the headers in `shared/`). pako is MIT. The new keyboard code (layouts, core, UI, Android, iPhone) is yours to licence. Keep the MPL headers on the Avro files and make changes to those files available if you distribute the app.

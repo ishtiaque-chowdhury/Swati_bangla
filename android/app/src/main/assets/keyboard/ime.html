@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="keyboard.css">
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+  /* Android places the keyboard; no extra space under it */
+  .swk { padding-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="kb"></div>
+<script src="pako-inflate.js"></script>
+<script src="avro-phonetic.js"></script>
+<script src="swati-suggest.js"></script>
+<script src="layouts.js"></script>
+<script src="keyboard-core.js"></script>
+<script src="keyboard-ui.js"></script>
+<script>
+/* Android side: AndroidHost is the Kotlin object SwatiIME.Bridge */
+(function () {
+  'use strict';
+  var A = window.AndroidHost;
+  var host = {
+    commit: function (t) { A.commit(t); },
+    compose: function (t) { A.compose(t); },
+    del: function (n) { A.del(n); },
+    enter: function () { A.enter(); },
+    before: function (n) { return A.before(n || 1); }
+  };
+  var root = document.getElementById('kb');
+  var kb = SwatiKeyboardUI.mount(root, {
+    host: host,
+    globe: false,
+    onGlobe: function () { A.nextKeyboard(); },
+    onHide: function () { A.hide(); },
+    haptic: function () { A.haptic(); },
+    voice: { available: A.voiceAvailable(), start: function () { A.voiceStart(); }, stop: function () { A.voiceStop(); } }
+  });
+
+  // Called from Kotlin
+  window.Swati = {
+    start: function (enterKind, globe, dark) {
+      root.classList.toggle('dark', !!dark);
+      root.classList.toggle('light', !dark);
+      kb.setGlobe(globe);
+      kb.setEnter(enterKind);
+      kb.reset();
+      report();
+    },
+    reset: function () { kb.reset(); },
+    voiceState: function (on, text) { kb.voiceState(on, text); },
+    voiceResult: function (text) { kb.voiceResult(text); }
+  };
+
+  function report() { A.setHeight(Math.ceil(root.getBoundingClientRect().height)); }
+  window.addEventListener('resize', report);
+  report();
+
+  // The 1.6 lakh-word Avro dictionary, stored compressed in the app
+  fetch('avro-dict.json.gz').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+    var bytes = new Uint8Array(buf);
+    if (typeof DecompressionStream === 'function') {
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    }
+    return pako.ungzip(bytes, { to: 'string' });
+  }).then(function (text) { kb.setDictionary(JSON.parse(text)); })
+    .catch(function (e) { console.error('Swati dictionary', e); });
+})();
+</script>
+</body>
+</html>
