@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="SwatiTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#4FD1A9</item>
-        <item name="android:colorPrimary">#0B7A5E</item>
-        <item name="android:statusBarColor">#121314</item>
-    </style>
-</resources>
