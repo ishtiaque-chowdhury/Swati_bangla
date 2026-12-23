@@ -1,6 +1,7 @@
 Swati includes:
 - Avro Phonetic rules and dictionary (OmicronLab) - Mozilla Public License 1.1 / 2.0 (see notes in index.html)
 - Kalpurush and Siyam Rupali ANSI fonts (OmicronLab) - SIL Open Font License 1.1, embedded in index.html
+- HarfBuzz text shaping via harfbuzzjs 1.6.4 (vendor/harfbuzz.wasm) - MIT License, used to make PDF files
 - pako 2.1.0 inflate (Vitaly Puzrin, Andrei Tuputcyn) - MIT License, embedded in index.html
 - Transformers.js 4.3.2 (Hugging Face) - Apache License 2.0, downloaded from jsDelivr when the voice model is first used
 - ONNX Runtime Web (Microsoft) - MIT License, downloaded from jsDelivr when the voice model is first used
