@@ -1,5 +1,5 @@
 /* Swati service worker: keeps the app working offline. Cache name changes with every new build. */
-const CACHE = 'swati-8d6780655c';
+const CACHE = 'swati-e088a27aff';
 const LIB = 'swati-lib';           // speech engine files, kept across versions
 const FILES = [
   "./",
@@ -28,6 +28,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// The page is served "cross-origin isolated" (these two headers), which lets the Bangla voice model use
+// several processor cores at once. GitHub Pages can't send headers itself, so the service worker adds them.
+function isolated(res) {
+  if (!res || res.type === 'opaqueredirect' || res.type === 'opaque' || res.status === 0) return res;
+  const h = new Headers(res.headers);
+  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -46,8 +56,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
-        return res;
-      }).catch(() => caches.match('./index.html', { ignoreSearch: true }))
+        return isolated(res);
+      }).catch(() => caches.match('./index.html', { ignoreSearch: true }).then(isolated))
     );
     return;
   }

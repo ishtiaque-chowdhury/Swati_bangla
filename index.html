@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>স্বাতী বাংলা লিখন v4.3 — ফোনেটিকে ও কণ্ঠে বাংলা লেখা</title>
+<title>স্বাতী বাংলা লিখন v4.4 — ফোনেটিকে ও কণ্ঠে বাংলা লেখা</title>
 <meta name="description" content="স্বাতী — ফোনেটিক বাংলা টাইপিং, বিজয় থেকে ইউনিকোড এবং ইউনিকোড থেকে বিজয় রূপান্তর।">
 <meta name="theme-color" content="#13234a">
 <meta name="color-scheme" content="light dark">
@@ -10413,7 +10413,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
         <path d="M24 2 L28.2 19.8 L46 24 L28.2 28.2 L24 46 L19.8 28.2 L2 24 L19.8 19.8 Z"/>
       </svg>
       <div class="brand">
-        <h1>স্বাতী বাংলা লিখন <small>v4.3</small></h1>
+        <h1>স্বাতী বাংলা লিখন <small>v4.4</small></h1>
         <p>ফোনেটিকে ও কণ্ঠে বাংলা লেখা, আর বিজয় ⇄ ইউনিকোড রূপান্তর — এক জায়গায়</p>
       </div>
     </div>
@@ -35744,7 +35744,46 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       phChanged(); showAlts(opts);
     };
   }
-  ed.addEventListener('input', function () { if (!V.inserting && !altsEl.hidden) showAlts([]); });
+  ed.addEventListener('input', function () {
+    if (V.inserting) return;
+    if (!altsEl.hidden) showAlts([]);
+    V.live = null;                     // you typed: the words being spoken stay where they are
+  });
+  // live typing: words the recogniser is still working on are written into the text box while you speak,
+  // then swapped for the finished words when the phrase ends
+  V.live = null;
+  function liveShow(raw) {
+    var text = applyVoiceCommands(String(raw || '').trim());
+    var L = V.live;
+    if (L && ed.value.substr(L.start, L.piece.length) !== L.piece) L = V.live = null;
+    if (!text) return;
+    if (!L) {
+      commitWord();
+      var s = ed.selectionStart, e = ed.selectionEnd, before = ed.value.slice(0, s);
+      if (e > s) { V.inserting = true; PH.busy = true; ed.setRangeText('', s, e, 'start'); PH.busy = false; V.inserting = false; }
+      L = V.live = { start: s, piece: '', lead: before && !/\s$/.test(before) ? ' ' : '' };
+    }
+    var piece = (/^[।,?!\n]/.test(text) ? '' : L.lead) + text;
+    if (piece === L.piece) return;
+    V.inserting = true; PH.busy = true;
+    ed.setRangeText(piece, L.start, L.start + L.piece.length, 'end');
+    PH.busy = false; V.inserting = false;
+    L.piece = piece;
+    var caret = L.start + piece.length;
+    ed.setSelectionRange(caret, caret);
+    $('ph-count').textContent = countText(ed.value);
+    interimEl.hidden = true;
+  }
+  function liveDrop() {
+    var L = V.live; V.live = null;
+    if (!L || !L.piece || ed.value.substr(L.start, L.piece.length) !== L.piece) return;
+    V.inserting = true; PH.busy = true;
+    ed.setRangeText('', L.start, L.start + L.piece.length, 'start');
+    PH.busy = false; V.inserting = false;
+    ed.setSelectionRange(L.start, L.start);
+  }
+  function liveFinal(raw, alts) { liveDrop(); insertSpoken(raw, alts); }
+  function liveKeep() { var L = V.live; V.live = null; if (L && L.piece) phChanged(); }
   function resetIdle() {
     clearTimeout(V.idle);
     V.idle = setTimeout(function () {
@@ -35761,7 +35800,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     rec.continuous = !IS_ANDROID;            // Android Chrome repeats results in continuous mode
     rec.maxAlternatives = 3;
     if ('processLocally' in rec) rec.processLocally = !!V.local;   // on-device model (no audio leaves the computer)
-    rec.onstart = function () { vstatus('শুনছি' + (V.local ? ' (অফলাইন মডেল)' : '') + '… বাংলায় বলুন। থামাতে আবার মাইক চাপুন।'); };
+    rec.onstart = function () { vstatus('শুনছি' + (V.local ? ' (অফলাইন মডেল)' : '') + '… বাংলায় বলুন, বলার সাথে সাথে লেখা আসবে। থামাতে আবার মাইক চাপুন।'); };
     rec.onresult = function (ev) {
       if (V.rec !== rec) return;
       resetIdle();
@@ -35770,15 +35809,16 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         var r = ev.results[i];
         if (r.isFinal) {
           var alts = []; for (var j = 1; j < r.length; j++) alts.push(r[j].transcript);
-          insertSpoken(r[0].transcript, alts);
+          liveFinal(r[0].transcript, alts);
         } else interim += r[0].transcript;
       }
-      interimEl.textContent = interim.trim();
-      interimEl.hidden = !interim.trim();
+      if (interim.trim()) liveShow(interim);       // typed into the text box straight away, corrected when the phrase is final
     };
     rec.onerror = function (ev) {
       if (V.rec !== rec) return;
       var msg = null;
+      // this browser's recogniser can't do Bangla here (Edge), or there is no internet: use Swati's own model instead
+      if ((ev.error === 'language-not-supported' || ev.error === 'network' || (ev.error === 'service-not-allowed' && !isChrome())) && switchToModel(ev.error)) return;
       switch (ev.error) {
         case 'no-speech': vstatus('কিছু শোনা যায়নি — আবার বলুন।'); return;
         case 'aborted': return;
@@ -35790,11 +35830,12 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         case 'language-not-supported': msg = 'এই ব্রাউজার বাংলা কণ্ঠ চেনে না। Google Chrome ব্যবহার করুন, অথবা কিবোর্ডের মাইক (🎤) চেপে বলুন।'; break;
         default: msg = 'কণ্ঠে লেখা বন্ধ হয়ে গেল (' + ev.error + ')। আবার চেষ্টা করুন।';
       }
-      V.fatal = true; V.want = false; setMicUI(false); clearTimeout(V.idle);
+      V.fatal = true; V.want = false; setMicUI(false); clearTimeout(V.idle); liveKeep();
       vstatus(msg, true);
     };
     rec.onend = function () {
       if (V.rec !== rec) return;
+      liveKeep();                                  // words still unconfirmed when the recogniser stopped stay as they are
       if (V.want && !V.fatal) { setTimeout(function () { if (V.want) { try { listen(); } catch (e) { stopVoice(); } } }, 150); return; }
       V.rec = null; setMicUI(false);
     };
@@ -35920,6 +35961,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
           post({ type: 'stage', stage: 'lib' });
           var lib = await getLib(m.urls);
           lib.env.allowLocalModels = false;
+          // several processor cores at once (needs a cross-origin isolated page); one core otherwise
+          try { lib.env.backends.onnx.wasm.numThreads = m.threads || 1; } catch (e) {}
+          post({ type: 'log', message: 'threads ' + (m.threads || 1) + ', isolated ' + !!self.crossOriginIsolated });
           var files = {};
           post({ type: 'stage', stage: 'model' });
           asr = await lib.pipeline('automatic-speech-recognition', m.model, { dtype: 'q8', device: 'wasm',
@@ -35936,9 +35980,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         try {
           // Bangla letters take about two Whisper tokens each, so the same few tokens recur all the time in normal
           // text: blocking repeated token groups (no_repeat_ngram_size) breaks the words. Loops are trimmed afterwards instead.
-          var out = await asr(m.audio, { language: 'bengali', task: 'transcribe', max_new_tokens: 400 });
-          post({ type: 'text', id: m.id, text: ((out && out.text) || '').trim() });
-        } catch (err) { post({ type: 'text', id: m.id, text: '', error: String((err && err.message) || err) }); }
+          var out = await asr(m.audio, { language: 'bengali', task: 'transcribe', max_new_tokens: m.maxTokens || 400 });
+          post({ type: 'text', id: m.id, preview: m.preview, text: ((out && out.text) || '').trim() });
+        } catch (err) { post({ type: 'text', id: m.id, preview: m.preview, text: '', error: String((err && err.message) || err) }); }
       }
     };
   }
@@ -35955,7 +35999,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     } else if (d.type === 'log') {
       M.log.push(d.message);
     } else if (d.type === 'ready') {
-      M.state = 'ready'; store('asrReady', ASR_MODEL); resolve();
+      M.state = 'ready'; store('asrReady', ASR_MODEL);
+      if (M.threadsFailed) store('asrOneThread', '1');
+      resolve();
     } else if (d.type === 'error') {
       M.log.push('error: ' + d.message); onFail(d.message);
     } else if (d.type === 'text') {
@@ -35974,12 +36020,17 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       onFail('worker' + (heard ? '' : ' (start)'));
     };
     M.host = { send: function (msg, transfer) { w.postMessage(msg, transfer || []); }, stop: function () { try { w.terminate(); } catch (e) {} } };
-    M.host.send({ type: 'load', model: ASR_MODEL, urls: libUrls() });
+    M.host.send({ type: 'load', model: ASR_MODEL, urls: libUrls(), threads: M.threads });
   }
   function startPageHost(resolve, reject, onFail) {
     var host = asrHostFn(function (m) { setTimeout(function () { hostMessage(m, resolve, reject, onFail); }, 0); });
     M.host = { send: function (msg) { host(msg); }, stop: function () {} };
-    M.host.send({ type: 'load', model: ASR_MODEL, urls: libUrls() });
+    M.host.send({ type: 'load', model: ASR_MODEL, urls: libUrls(), threads: M.threads });
+  }
+  function asrThreads() {
+    if (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') return 1;
+    var hc = navigator.hardwareConcurrency || 2;
+    return Math.max(1, Math.min(IS_IOS ? 3 : 4, Math.ceil(hc / 2)));
   }
   function loadModel() {
     if (M.state === 'ready') return Promise.resolve();
@@ -35990,6 +36041,10 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       function fail(msg) {
         if (M.state !== 'loading') return;
         if (M.host) M.host.stop();
+        if (M.threads > 1) {                     // several cores didn't work on this device: try again with one
+          M.log.push('threads failed: ' + msg); M.threads = 1; M.threadsFailed = true;
+          try { M.mode = 'worker'; M.stage = 'start'; startWorkerHost(resolve, reject, fail); return; } catch (e) {}
+        }
         if (!triedPage && (/^worker/.test(msg) || M.stage !== 'model')) {   // the worker itself could not run: do the same work on the page
           triedPage = true; M.mode = 'page';
           M.log.push('falling back to the page: ' + msg);
@@ -35999,6 +36054,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         reject(new Error(msg));
       }
       M.stage = 'start';
+      M.threads = load('asrOneThread') ? 1 : asrThreads();
       try { M.mode = 'worker'; startWorkerHost(resolve, reject, fail); }
       catch (e) { M.log.push('no worker: ' + ((e && e.message) || e)); fail('worker'); }
     });
@@ -36032,12 +36088,40 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     t = String(t || '').replace(/\uFFFD/g, '').replace(/\s+/g, ' ').trim();
     return trimLoops(t);
   }
+  // how long the model takes per second of speech; below LIVE_RTF it is quick enough to also write while you speak
+  var LIVE_RTF = 0.45;
+  M.rtf = parseFloat(load('asrRtf')) || null;
+  function tokenCap(audio) { return Math.min(400, Math.round(audio.length / 16000 * 40) + 24); }
+  function listenText() {
+    return M.rtf && M.rtf <= LIVE_RTF ? 'শুনছি… বাংলায় বলুন, বলার সাথে সাথে লেখা আসবে।' : 'শুনছি… বাংলায় বলুন; প্রতিটি কথা থামার পর লেখা আসবে।';
+  }
   function gotText(d) {
     M.busy = false;
     var t = cleanText(d.text);
     // Whisper sometimes "hears" a few stock words in silence; skip empty or punctuation-only results
-    if (t && !/^[\s.,।!?…-]*$/.test(t) && !/^(\[.*\]|\(.*\))$/.test(t)) insertSpoken(t, []);
+    var ok = t && !/^[\s.,।!?…-]*$/.test(t) && !/^(\[.*\]|\(.*\))$/.test(t);
+    var took = (now() - M.sentAt) / 1000;
+    if (M.sentDur >= 1 && took > 0) {
+      var r = took / M.sentDur;
+      M.rtf = M.rtf ? M.rtf * 0.6 + r * 0.4 : r;
+      store('asrRtf', String(Math.round(M.rtf * 1000) / 1000));
+    }
+    if (d.preview != null) {                       // a look at the phrase so far, while it is still being spoken
+      if (ok && M.seg && d.preview === M.segId) liveShow(t);
+    } else if (ok) liveFinal(t, []);
+    else liveDrop();
     pumpQueue();
+  }
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function maybePreview() {
+    if (!M.on || M.busy || M.queue.length || M.state !== 'ready' || !M.seg || !M.ctx) return;
+    if (!M.rtf || M.rtf > LIVE_RTF || M.segDur < 1 || M.segDur > 9 || M.voiced < 0.5) return;
+    var t = now();
+    if (M.lastPreview && t - M.lastPreview < 700) return;
+    M.lastPreview = t;
+    var audio = to16k(M.seg, M.ctx.sampleRate);
+    M.busy = true; M.sentAt = t; M.sentDur = audio.length / 16000;
+    M.host.send({ type: 'transcribe', id: M.nextId++, preview: M.segId, audio: audio, maxTokens: tokenCap(audio) }, M.mode === 'worker' ? [audio.buffer] : []);
   }
   function pumpQueue() {
     if (M.busy || !M.queue.length) {
@@ -36046,9 +36130,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     }
     if (M.state !== 'ready') return;          // waits until the model is loaded
     var audio = M.queue.shift();
-    M.busy = true;
-    interimEl.textContent = 'লিখছি…'; interimEl.hidden = false;
-    M.host.send({ type: 'transcribe', id: M.nextId++, audio: audio }, M.mode === 'worker' ? [audio.buffer] : []);
+    M.busy = true; M.sentAt = now(); M.sentDur = audio.length / 16000;
+    if (!V.live) { interimEl.textContent = 'লিখছি…'; interimEl.hidden = false; }
+    M.host.send({ type: 'transcribe', id: M.nextId++, audio: audio, maxTokens: tokenCap(audio) }, M.mode === 'worker' ? [audio.buffer] : []);
   }
   // 48 kHz / 44.1 kHz (whatever the device uses) -> 16 kHz mono, as Whisper expects.
   // A windowed-sinc low-pass filter first, so sounds above 8 kHz don't fold back into the speech band.
@@ -36091,8 +36175,8 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     }
     return out;
   }
-  // voice-activity detection: a phrase ends after ~0.7 s of quiet (0.3 s once it is 8 s long).
-  // Speech that runs past 13 s without a pause is cut at its quietest moment, so words aren't split in half.
+  // voice-activity detection: a phrase ends after ~0.55 s of quiet (0.3 s once it is 6 s long).
+  // Speech that runs past 10 s without a pause is cut at its quietest moment, so words aren't split in half.
   function rmsOf(b) { var s = 0; for (var i = 0; i < b.length; i++) s += b[i] * b[i]; return Math.sqrt(s / b.length); }
   function splitSegment(rate) {
     var seg = M.seg, look = Math.min(seg.length - 2, Math.ceil(2.5 * rate / seg[0].length)), best = seg.length - 1, low = Infinity;
@@ -36100,7 +36184,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var first = seg.slice(0, best + 1), rest = seg.slice(best + 1), d = 0;
     rest.forEach(function (c) { d += c.length / rate; });
     M.queue.push(to16k(first, rate));
-    M.seg = rest.length ? rest : null; M.segDur = d; M.voiced = d; M.silent = 0;
+    M.seg = rest.length ? rest : null; M.segDur = d; M.voiced = d; M.silent = 0; M.segId = (M.segId || 0) + 1;
     if (!M.seg) M.pre = [];
     pumpQueue();
   }
@@ -36111,14 +36195,15 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var thr = Math.max(0.012, M.noise * 3);
     var copy = new Float32Array(buf);
     if (!M.seg) {
-      if (rms > thr) { M.seg = M.pre.slice(); M.seg.push(copy); M.voiced = dur; M.silent = 0; M.segDur = dur * M.seg.length; resetIdle(); }
+      if (rms > thr) { M.seg = M.pre.slice(); M.seg.push(copy); M.voiced = dur; M.silent = 0; M.segDur = dur * M.seg.length; M.segId = (M.segId || 0) + 1; resetIdle(); }
       else { M.noise = M.noise * 0.95 + rms * 0.05; M.pre.push(copy); while (M.pre.length > Math.ceil(0.4 * rate / buf.length)) M.pre.shift(); }
       return;
     }
     M.seg.push(copy); M.segDur += dur;
     if (rms > thr) { M.voiced += dur; M.silent = 0; resetIdle(); } else M.silent += dur;
-    if (M.silent >= (M.segDur >= 8 ? 0.3 : 0.7)) endSegment(rate);
-    else if (M.segDur >= 13) splitSegment(rate);
+    if (M.silent >= (M.segDur >= 6 ? 0.3 : 0.55)) endSegment(rate);
+    else if (M.segDur >= 10) splitSegment(rate);
+    else maybePreview();
   }
   function endSegment(rate) {
     var seg = M.seg; M.seg = null; M.pre = [];
@@ -36176,10 +36261,10 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     setMicUI(true); resetIdle();
     var loaded = M.state === 'ready';
     M.cachedStart = true;
-    vstatus(loaded ? 'শুনছি… বাংলায় বলুন; প্রতিটি কথা থামার পর লেখা আসবে।' : 'মডেল চালু হচ্ছে… এর মধ্যেই বলতে শুরু করতে পারেন।');
+    vstatus(loaded ? listenText() : 'মডেল চালু হচ্ছে… এর মধ্যেই বলতে শুরু করতে পারেন।');
     startCapture().then(function () {
       if (!loaded) return loadModel().then(function () {
-        if (M.on) vstatus('শুনছি… বাংলায় বলুন; প্রতিটি কথা থামার পর লেখা আসবে।');
+        if (M.on) vstatus(listenText());
         pumpQueue();
       });
     }).catch(function (err) {
@@ -36195,6 +36280,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
   function stopModelVoice(quiet) {
     V.want = false; clearTimeout(V.idle);
     stopCapture();
+    if (!M.busy && !M.queue.length) liveKeep();
     setMicUI(false);
     if (M.busy || M.queue.length) { interimEl.textContent = 'লিখছি…'; interimEl.hidden = false; if (!quiet) vstatus('মাইক বন্ধ; শেষ কথাগুলো লেখা হচ্ছে…'); }
     else if (!quiet) vstatus('মাইক বন্ধ। আবার বলতে মাইক চাপুন।');
@@ -36212,12 +36298,13 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       if (cached) { startModelVoice(); return; }
       var mac = !IS_IOS;
       askUser('বাংলা কণ্ঠ মডেল ডাউনলোড হবে',
-        '<p>' + (mac ? 'Mac-এর Safari' : 'iPhone ও iPad-এর কোনো ব্রাউজারই (Safari, Chrome)') + ' বাংলা কণ্ঠ চেনে না — Apple এখনো বাংলা ডিকটেশন দেয় না। তাই স্বাতী নিজের বাংলা কণ্ঠ-চেনার মডেল ব্যবহার করে।</p>' +
+        (IS_APPLE_WEBKIT ? '<p>' + (mac ? 'Mac-এর Safari' : 'iPhone ও iPad-এর কোনো ব্রাউজারই (Safari, Chrome)') + ' বাংলা কণ্ঠ চেনে না — Apple এখনো বাংলা ডিকটেশন দেয় না। তাই স্বাতী নিজের বাংলা কণ্ঠ-চেনার মডেল ব্যবহার করে।</p>'
+          : '<p>' + (V.forceModel === 'network' ? 'ইন্টারনেট না থাকায় Google-এর কণ্ঠ চেনা কাজ করছে না' : 'এই ব্রাউজার বাংলা কণ্ঠ চেনে না') + '। তাই স্বাতী নিজের বাংলা কণ্ঠ-চেনার মডেল ব্যবহার করবে। (Google Chrome-এ ইন্টারনেটসহ কণ্ঠে লেখা সবচেয়ে দ্রুত।)</p>') +
         '<p><b>সতর্কতা:</b> মডেলটি প্রায় ৩০০ MB, এখন এই ' + (mac ? 'কম্পিউটারে' : 'ডিভাইসে') + ' ডাউনলোড হবে (একবারই)। Wi-Fi ব্যবহার করুন; কয়েক মিনিট লাগতে পারে।</p>' +
         '<p>এরপর কণ্ঠে লেখা ইন্টারনেট ছাড়াই চলবে, কণ্ঠ ডিভাইসের বাইরে যাবে না। প্রতিটি কথা থামার কয়েক সেকেন্ড পরে লেখা আসবে; নতুন ফোনে (২০২০-এর পরের iPhone) ভালো চলে।</p>' +
         (mac ? '<p>Mac-এ Google Chrome-এ মাইক আরও দ্রুত কাজ করে।</p>' : ''),
         'ডাউনলোড শুরু করুন').then(function (ok) {
-        if (!ok) { vstatus('মডেল ডাউনলোড বাতিল হয়েছে। আবার চাইলে মাইক চাপুন।'); return; }
+        if (!ok) { vstatus('মডেল ডাউনলোড বাতিল হয়েছে। আবার চাইলে মাইক চাপুন।'); if (V.forceModel === 'network') V.forceModel = false; return; }
         micBtn.disabled = true; micStat.dataset.busy = '1'; M.cachedStart = false;
         vstatus('বাংলা কণ্ঠ মডেল ডাউনলোড শুরু হচ্ছে…');
         loadModel().then(function () {
@@ -36231,9 +36318,22 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       });
     });
   }
-  window.SwatiVoice = { log: M.log, model: M, onAudio: onAudio, endSegment: endSegment, gotText: gotText, to16k: to16k, cleanText: cleanText, engine: function () { return useModelEngine() ? 'model' : 'browser'; } };
-  function useModelEngine() { return IS_APPLE_WEBKIT || !SR; }
+  window.SwatiVoice = { log: M.log, model: M, onAudio: onAudio, endSegment: endSegment, gotText: gotText, to16k: to16k, cleanText: cleanText,
+    liveShow: liveShow, liveFinal: liveFinal, threads: asrThreads, engine: function () { return useModelEngine() ? 'model' : 'browser'; } };
+  function useModelEngine() { return IS_APPLE_WEBKIT || !SR || !!V.forceModel; }
+  // the browser's own recogniser failed (no Bangla in this browser, or no internet): carry on with Swati's model
+  function switchToModel(why) {
+    if (modelSupported() !== 'ok') return false;
+    var rec = V.rec; V.rec = null;
+    try { if (rec) rec.abort(); } catch (e) {}
+    liveKeep(); V.want = false; V.fatal = false; clearTimeout(V.idle); setMicUI(false);
+    V.forceModel = why === 'network' ? 'network' : 'browser';
+    toast(why === 'network' ? 'ইন্টারনেট নেই — স্বাতীর নিজের কণ্ঠ মডেল চালু হচ্ছে' : 'এই ব্রাউজার বাংলা কণ্ঠ চেনে না — স্বাতীর নিজের কণ্ঠ মডেল চালু হচ্ছে', 3500);
+    onMicPressModel();
+    return true;
+  }
   function onMicPress() {
+    if (V.forceModel === 'network' && navigator.onLine !== false) V.forceModel = false;   // back online: Google's live recognition again
     if (useModelEngine()) { onMicPressModel(); return; }
     if (!SR) {
       askUser('Google Chrome ব্যবহার করুন', USE_CHROME + '<p>' + esc(noVoiceText()) + '</p>', 'ঠিক আছে', false);
@@ -36415,7 +36515,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     add('docProps/core.xml', XML + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
       'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-      '<dc:title>স্বাতী বাংলা লিখন</dc:title><dc:creator>স্বাতী বাংলা লিখন v4.3</dc:creator><dc:language>bn-BD</dc:language>' +
+      '<dc:title>স্বাতী বাংলা লিখন</dc:title><dc:creator>স্বাতী বাংলা লিখন v4.4</dc:creator><dc:language>bn-BD</dc:language>' +
       '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
       '</cp:coreProperties>');
     add('docProps/app.xml', XML + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Swati</Application></Properties>');
@@ -39361,6 +39461,26 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiPDF;
   var web = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (web && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    // first visit: the page was loaded before the service worker could add the "isolated" headers that let the voice
+    // model use several cores. Reload once, quietly, while nothing new has been typed in the converters (the phonetic box is saved anyway).
+    var startVals = ['b2u-in', 'u2b-in'].map(function (id) { var el = document.getElementById(id); return el ? el.value : ''; });
+    var touched = false;          // never reload under someone who has started using the page
+    ['keydown', 'pointerdown', 'touchstart', 'input', 'paste', 'drop'].forEach(function (ev) { window.addEventListener(ev, function () { touched = true; }, true); });
+    var reloadIsolated = function () {
+      if (touched || window.crossOriginIsolated || !navigator.serviceWorker.controller) return;
+      try {
+        if (localStorage.getItem('swati.coiTried')) return;
+        var busy = ['b2u-in', 'u2b-in'].some(function (id, i) { var el = document.getElementById(id); return el && el.value !== startVals[i]; });
+        var mic = document.getElementById('mic-btn');
+        var hintEl = document.getElementById('ios-hint');
+        if (busy || (mic && mic.getAttribute('aria-pressed') === 'true') || document.querySelector('dialog[open]') || (hintEl && !hintEl.hidden)) return;
+        localStorage.setItem('swati.coiTried', '1');
+        location.reload();
+      } catch (e) {}
+    };
+    try { if (window.crossOriginIsolated) localStorage.removeItem('swati.coiTried'); } catch (e) {}
+    navigator.serviceWorker.addEventListener('controllerchange', function () { setTimeout(reloadIsolated, 300); });
+    window.addEventListener('load', function () { setTimeout(reloadIsolated, 1500); });
   }
   var ua = navigator.userAgent;
   var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
