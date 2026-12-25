@@ -15,7 +15,7 @@ Press **বলে লিখুন** and speak Bangla. Text goes in where the cur
 
 **Word ফাইল (.docx) সংরক্ষণ** saves the text as a Word document in Kalpurush. The font is embedded in the file, so it looks the same on computers that don't have Kalpurush installed.
 
-The **Bijoy → Unicode** and **Unicode → Bijoy** boxes have their own **Word ফাইল** and **PDF ফাইল** buttons too: Unicode text is saved with Kalpurush embedded, Bijoy text with Siyam Rupali ANSI embedded. Text typed by voice or phonetically goes into the typing box, whose Word and PDF buttons save it.
+The **Bijoy → Unicode** and **Unicode → Bijoy** boxes have their own **Word ফাইল** and **PDF ফাইল** buttons too: Unicode text is saved with Kalpurush embedded. Bijoy text uses **SutonnyMJ**: it is commercial (it comes with Bijoy), so it is not included in the page; the page shows Bijoy text in the SutonnyMJ installed on the device and, in desktop Chrome or Edge, embeds that SutonnyMJ in Word and PDF files (the browser asks once for permission to use local fonts). Without SutonnyMJ, the free Siyam Rupali ANSI is shown and embedded instead. Text typed by voice or phonetically goes into the typing box, whose Word and PDF buttons save it.
 
 **PDF ফাইল (.pdf) সংরক্ষণ** saves the same text as an A4 PDF with Kalpurush embedded, ready to print or send. The text is arranged with HarfBuzz, so conjuncts and vowel signs print exactly as on screen, and it can still be copied and searched. The PDF engine is `vendor/harfbuzz.wasm`: upload the `vendor` folder too (if it is missing, the page downloads the same file from jsDelivr).
 

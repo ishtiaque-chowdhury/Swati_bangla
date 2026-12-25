@@ -10146,7 +10146,7 @@ IAAMAAQAAABAAAABQ") format("truetype");
 
   --f-ui: "Kalpurush", "Noto Sans Bengali", "Nirmala UI", "Vrinda", system-ui, sans-serif;
   --f-bangla: "Kalpurush", "Noto Serif Bengali", "Nirmala UI", serif;
-  --f-bijoy: "Siyam Rupali ANSI", "SutonnyMJ", ui-monospace, Consolas, monospace;
+  --f-bijoy: "SutonnyMJ", "Siyam Rupali ANSI", ui-monospace, Consolas, monospace;
   --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
@@ -10437,7 +10437,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
           <span class="mark">খ</span><span><span class="t1">বিজয় থেকে ইউনিকোড</span><span class="t2">Bijoy → Unicode (Kalpurush)</span></span>
         </button>
         <button class="tab" role="tab" id="tab-u2b" aria-controls="panel-u2b" aria-selected="false">
-          <span class="mark">গ</span><span><span class="t1">ইউনিকোড থেকে বিজয়</span><span class="t2">Unicode → Bijoy (Siyam Rupali ANSI)</span></span>
+          <span class="mark">গ</span><span><span class="t1">ইউনিকোড থেকে বিজয়</span><span class="t2">Unicode → Bijoy (SutonnyMJ)</span></span>
         </button>
       </div>
 
@@ -10518,7 +10518,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
         <p class="lede">পুরনো বিজয় (SutonnyMJ বা অন্য ANSI ফন্টে) লেখা টেক্সট বাঁ দিকে পেস্ট করুন। ডান দিকে ইউনিকোড বাংলা পাবেন, যা ফেসবুক, ইমেইল, গুগল ডক বা যেকোনো জায়গায় ঠিকঠাক দেখাবে।</p>
         <div class="panes">
           <div class="pane">
-            <div class="pane-head"><label for="b2u-in">বিজয় লেখা</label><span class="font-tag">Siyam Rupali ANSI <span class="sample-flag" id="b2u-flag">উদাহরণ</span></span></div>
+            <div class="pane-head"><label for="b2u-in">বিজয় লেখা</label><span class="font-tag"><span class="bj-font-name">SutonnyMJ</span> <span class="sample-flag" id="b2u-flag">উদাহরণ</span></span></div>
             <textarea id="b2u-in" class="bj" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Avgvi †mvbvi evsjv..."></textarea>
             <div class="row">
               <button class="btn" id="b2u-sample">উদাহরণ</button>
@@ -10559,17 +10559,17 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
           </div>
           <div class="mid"><button class="swap" id="u2b-swap" title="দিক বদলান: বিজয় থেকে ইউনিকোড" aria-label="দিক বদলান">⇄</button></div>
           <div class="pane">
-            <div class="pane-head"><label for="u2b-out">বিজয় লেখা</label><span class="font-tag">Siyam Rupali ANSI</span></div>
+            <div class="pane-head"><label for="u2b-out">বিজয় লেখা</label><span class="font-tag"><span class="bj-font-name">SutonnyMJ</span></span></div>
             <textarea id="u2b-out" class="bj" readonly spellcheck="false"></textarea>
             <div class="row">
               <button class="btn primary" id="u2b-copy">কপি করুন</button>
-              <button class="btn" id="u2b-docx" title="বিজয় লেখাটি Siyam Rupali ANSI ফন্টসহ Word ফাইল হিসেবে সংরক্ষণ">Word ফাইল</button>
-              <button class="btn" id="u2b-pdf" title="বিজয় লেখাটি Siyam Rupali ANSI ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ — যেকোনো ডিভাইসে একই রকম দেখাবে">PDF ফাইল</button>
+              <button class="btn" id="u2b-docx" title="বিজয় লেখাটি SutonnyMJ ফন্টসহ Word ফাইল হিসেবে সংরক্ষণ (SutonnyMJ না পেলে Siyam Rupali ANSI)">Word ফাইল</button>
+              <button class="btn" id="u2b-pdf" title="বিজয় লেখাটি SutonnyMJ ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ — যেকোনো ডিভাইসে একই রকম দেখাবে (SutonnyMJ না পেলে Siyam Rupali ANSI)">PDF ফাইল</button>
               <span class="spacer"></span><span class="count" id="u2b-out-count"></span>
             </div>
           </div>
         </div>
-        <p class="font-help">বিজয় লেখা এখানে বিনামূল্যের <b>Siyam Rupali ANSI</b> ফন্টে দেখানো হচ্ছে, তাই কোনো ফন্ট কেনার দরকার নেই। নিজের কম্পিউটারে ব্যবহারের জন্য ফন্টটি <a href="https://www.omicronlab.com/bangla-fonts.html" target="_blank" rel="noopener">OmicronLab-এর ওয়েবসাইট</a> থেকে বিনামূল্যে নামিয়ে ইনস্টল করুন। একই লেখা SutonnyMJ ফন্টেও ঠিক দেখাবে।</p>
+        <p class="font-help">বিজয় লেখা এখানে <b>SutonnyMJ</b> ফন্টে দেখানো হচ্ছে। আপনার ডিভাইসে SutonnyMJ না থাকলে বিনামূল্যের <b>Siyam Rupali ANSI</b> দিয়ে দেখানো হয় — লেখা একই থাকে (ফন্টটি <a href="https://www.omicronlab.com/bangla-fonts.html" target="_blank" rel="noopener">OmicronLab</a> থেকে বিনামূল্যে নেওয়া যায়)। Word ও PDF ফাইলে আপনার কম্পিউটারের SutonnyMJ যুক্ত হয় (কম্পিউটারের Chrome বা Edge-এ; ফন্ট ব্যবহারের অনুমতি চাইলে Allow দিন); না পেলে Siyam Rupali ANSI যুক্ত হয়।</p>
         <div class="note" id="u2b-hint" hidden>এটি বিজয় লেখা বলে মনে হচ্ছে, ইউনিকোড নয়।
           <button class="btn" id="u2b-hint-go">বিজয় থেকে ইউনিকোডে নিন</button></div>
       </div>
@@ -35306,9 +35306,9 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
   function load(k) { try { return localStorage.getItem('swati.' + k); } catch (e) { return null; } }
 
   var toastTimer;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 1800);
   }
   function countText(s) {
     var words = (s.trim().match(/\S+/g) || []).length;
@@ -36449,19 +36449,46 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     return 'Swati-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.docx';
   }
   function fileName(suffix, ext) { return docxName().replace(/\.docx$/, (suffix ? '-' + suffix : '') + '.' + ext); }
-  // kind: 'docx' or 'pdf'; o: { font, ansi, suffix, label }
+  // SutonnyMJ (commercial, not included) read from this computer through the browser's Local Font Access
+  function sutonnyTTF() {
+    if (typeof window.queryLocalFonts !== 'function') return Promise.reject(new Error('nolocal'));
+    return window.queryLocalFonts().then(function (list) {
+      var all = Array.prototype.filter.call(list, function (f) { return f.family === 'SutonnyMJ'; });
+      if (!all.length) throw new Error('missing');
+      var f = all.filter(function (x) { return /^(regular|normal|book)$/i.test(x.style); })[0] || all[0];
+      return f.blob();
+    }).then(function (b) { return b.arrayBuffer(); }).then(function (ab) {
+      var d = SwatiPDF.fromCollection(new Uint8Array(ab), 'SutonnyMJ');
+      if (!SwatiPDF.canEmbed(d)) throw new Error('noembed');
+      return d;
+    });
+  }
+  // the font for a file: Unicode text in Kalpurush; Bijoy text in SutonnyMJ if it can be had, otherwise Siyam Rupali ANSI
+  function fileFont(ansi) {
+    if (!ansi) return pageFontTTF('Kalpurush').then(function (t) { return { name: 'Kalpurush', label: 'কালপুরুষ', ttf: t }; });
+    return sutonnyTTF().then(function (t) { return { name: 'SutonnyMJ', label: 'SutonnyMJ', ttf: t }; }, function (e) {
+      var m = (e && e.message) || '', why = m === 'missing' ? 'এই ডিভাইসে SutonnyMJ নেই'
+        : m === 'noembed' ? 'SutonnyMJ ফন্টটি ফাইলে যুক্ত করার অনুমতি দেয় না'
+        : m === 'nolocal' ? 'এই ব্রাউজার কম্পিউটারের SutonnyMJ পড়তে পারে না (কম্পিউটারের Chrome বা Edge পারে)'
+        : 'কম্পিউটারের ফন্ট ব্যবহারের অনুমতি পাওয়া যায়নি';
+      return pageFontTTF('Siyam Rupali ANSI').then(function (t) { return { name: 'Siyam Rupali ANSI', label: 'Siyam Rupali ANSI', ttf: t, note: why + ', তাই Siyam Rupali ANSI যুক্ত করা হলো' }; });
+    });
+  }
+  // kind: 'docx' or 'pdf'; o: { ansi, suffix }
   function exportText(kind, text, o, btn) {
     if (!text.trim()) { toast('আগে কিছু লিখুন বা বলুন'); return; }
-    var fontName = o.ansi ? 'Siyam Rupali ANSI' : 'Kalpurush', label = o.ansi ? 'Siyam Rupali ANSI (বিজয়)' : 'কালপুরুষ';
     if (btn) btn.disabled = true;
-    var make = kind === 'pdf'
-      ? Promise.all([pageFontTTF(fontName), harfbuzz()]).then(function (r) {
-          return SwatiPDF.build({ text: text, font: r[0], hb: r[1], sizePt: 14, title: 'স্বাতী বাংলা লিখন', licensed: true, ansi: !!o.ansi });
-        }).then(function (bytes) { return new Blob([bytes], { type: 'application/pdf' }); })
-      : pageFontTTF(fontName).then(function (t) { return docxBlob(text, t, fontName, o.ansi); }, function () { return docxBlob(text, null, fontName, o.ansi); });
+    var used = null;
+    var make = fileFont(!!o.ansi).then(function (f) {
+      used = f;
+      if (kind !== 'pdf') return docxBlob(text, f.ttf, f.name, o.ansi);
+      return harfbuzz().then(function (hb) {
+        return SwatiPDF.build({ text: text, font: f.ttf, hb: hb, sizePt: 14, title: 'স্বাতী বাংলা লিখন', licensed: f.name !== 'SutonnyMJ', ansi: !!o.ansi });
+      }).then(function (bytes) { return new Blob([bytes], { type: 'application/pdf' }); });
+    });
     return make.then(function (blob) {
       return saveBlob(blob, fileName(o.suffix, kind)).then(function (ok) {
-        if (ok) toast((kind === 'pdf' ? 'PDF' : 'Word') + ' ফাইল তৈরি হয়েছে (' + label + ' ফন্টসহ)' + (kind === 'pdf' ? ' — সরাসরি প্রিন্ট বা পাঠাতে পারবেন' : ''));
+        if (ok) toast((kind === 'pdf' ? 'PDF' : 'Word') + ' ফাইল তৈরি হয়েছে (' + used.label + ' ফন্টসহ)' + (used.note ? ' — ' + used.note : (kind === 'pdf' ? ' — সরাসরি প্রিন্ট বা পাঠাতে পারবেন' : '')), used.note ? 7000 : undefined);
       });
     }, function () { toast((kind === 'pdf' ? 'PDF' : 'Word') + ' ফাইল তৈরি করা গেল না'); })
       .then(function () { if (btn) btn.disabled = false; }, function () { if (btn) btn.disabled = false; });
@@ -36510,6 +36537,16 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       return saveBlob(blob, docxName().replace(/\.docx$/, '.pdf')).then(function (ok) { if (ok) toast('PDF ফাইল তৈরি হয়েছে (কালপুরুষ ফন্টসহ) — সরাসরি প্রিন্ট বা পাঠাতে পারবেন'); });
     }, function () { toast('PDF ফাইল তৈরি করা গেল না'); }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
   });
+  // is SutonnyMJ installed here? (text measured in it against two fallback fonts)
+  (function () {
+    var c = document.createElement('canvas').getContext('2d'), t = 'Avwg evsjvq Mvb MvB 12345';
+    function w(f) { c.font = '32px ' + f; return c.measureText(t).width; }
+    var has = ['monospace', 'serif'].some(function (g) { return w('"SutonnyMJ", ' + g) !== w(g); });
+    window.SWATI_HAS_SUTONNY = has;
+    Array.prototype.forEach.call(document.querySelectorAll('.bj-font-name'), function (el) {
+      el.textContent = has ? 'SutonnyMJ' : 'Siyam Rupali ANSI (SutonnyMJ নেই)';
+    });
+  })();
   $('b2u-docx').addEventListener('click', function () { exportText('docx', $('b2u-out').value, { suffix: 'unicode' }, this); });
   $('b2u-pdf').addEventListener('click', function () { exportText('pdf', $('b2u-out').value, { suffix: 'unicode' }, this); });
   $('u2b-docx').addEventListener('click', function () { exportText('docx', $('u2b-out').value, { suffix: 'bijoy', ansi: true }, this); });
