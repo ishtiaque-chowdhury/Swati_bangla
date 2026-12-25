@@ -10470,8 +10470,8 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
         </div>
         <div class="row" style="margin-top:10px">
           <button class="btn primary" id="ph-copy">কপি করুন</button>
-          <button class="btn" id="ph-docx" title="লেখাটি কালপুরুষ ফন্টে Microsoft Word ফাইল হিসেবে সংরক্ষণ করে">Word ফাইল (.docx) সংরক্ষণ</button>
-          <button class="btn" id="ph-pdf" title="লেখাটি কালপুরুষ ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ করে — সরাসরি প্রিন্ট করা বা কাউকে পাঠানো যায়, ফন্ট বদলায় না">PDF ফাইল (.pdf) সংরক্ষণ</button>
+          <button class="btn" id="ph-docx" title="ফোনেটিক বা কণ্ঠে লেখা এই লেখাটি কালপুরুষ ফন্টসহ Microsoft Word ফাইল হিসেবে সংরক্ষণ করে">Word ফাইল (.docx) সংরক্ষণ</button>
+          <button class="btn" id="ph-pdf" title="ফোনেটিক বা কণ্ঠে লেখা এই লেখাটি কালপুরুষ ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ করে — সরাসরি প্রিন্ট করা বা কাউকে পাঠানো যায়, ফন্ট বদলায় না">PDF ফাইল (.pdf) সংরক্ষণ</button>
           <button class="btn" id="ph-to-bijoy">বিজয়ে রূপান্তর করুন →</button>
           <button class="btn" id="ph-clear">মুছে ফেলুন</button>
         </div>
@@ -10533,6 +10533,8 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
             <textarea id="b2u-out" class="bn" readonly></textarea>
             <div class="row">
               <button class="btn primary" id="b2u-copy">কপি করুন</button>
+              <button class="btn" id="b2u-docx" title="ইউনিকোড লেখাটি কালপুরুষ ফন্টসহ Word ফাইল হিসেবে সংরক্ষণ">Word ফাইল</button>
+              <button class="btn" id="b2u-pdf" title="ইউনিকোড লেখাটি কালপুরুষ ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ — যেকোনো ডিভাইসে একই রকম দেখাবে">PDF ফাইল</button>
               <span class="spacer"></span><span class="count" id="b2u-out-count"></span>
             </div>
           </div>
@@ -10561,6 +10563,8 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
             <textarea id="u2b-out" class="bj" readonly spellcheck="false"></textarea>
             <div class="row">
               <button class="btn primary" id="u2b-copy">কপি করুন</button>
+              <button class="btn" id="u2b-docx" title="বিজয় লেখাটি Siyam Rupali ANSI ফন্টসহ Word ফাইল হিসেবে সংরক্ষণ">Word ফাইল</button>
+              <button class="btn" id="u2b-pdf" title="বিজয় লেখাটি Siyam Rupali ANSI ফন্টসহ PDF ফাইল হিসেবে সংরক্ষণ — যেকোনো ডিভাইসে একই রকম দেখাবে">PDF ফাইল</button>
               <span class="spacer"></span><span class="count" id="u2b-out-count"></span>
             </div>
           </div>
@@ -36297,13 +36301,16 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     return Promise.reject(new Error('no inflate'));
   }
   // the Kalpurush font is inside this page as WOFF; Word needs it as a TrueType (.ttf) file
-  var ttfPromise = null;
-  function kalpurushTTF() {
-    if (ttfPromise) return ttfPromise;
-    ttfPromise = new Promise(function (resolve, reject) {
+  var ttfPromises = {};
+  function kalpurushTTF() { return pageFontTTF('Kalpurush'); }
+  // fonts embedded in this page (Kalpurush for Unicode, Siyam Rupali ANSI for Bijoy) as TrueType files for Word and PDF
+  function pageFontTTF(family) {
+    if (ttfPromises[family]) return ttfPromises[family];
+    var ttfPromise = ttfPromises[family] = new Promise(function (resolve, reject) {
       var css = '';
       Array.prototype.forEach.call(document.querySelectorAll('style'), function (s) { css += s.textContent; });
-      var m = css.match(/font-family:\s*"Kalpurush";\s*src:[^;]*?url\(["']?data:font\/(?:woff|ttf|truetype|sfnt);base64,([A-Za-z0-9+\/=\\\s]+)["']?\)/);
+      var re = new RegExp('font-family:\\s*"' + family + '";\\s*src:[^;]*?url\\(["\']?data:font\\/(?:woff|ttf|truetype|sfnt);base64,([A-Za-z0-9+\\/=\\\\\\s]+)["\']?\\)');
+      var m = css.match(re);
       if (!m) { reject(new Error('font not found')); return; }
       var bin = atob(m[1].replace(/\\\r?\n|\s/g, '')), w = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) w[i] = bin.charCodeAt(i);
@@ -36332,7 +36339,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
         resolve(out);
       }, reject);
     });
-    ttfPromise.catch(function () { ttfPromise = null; });
+    ttfPromise.catch(function () { delete ttfPromises[family]; });
     return ttfPromise;
   }
   function newGuid() {
@@ -36354,8 +36361,10 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
   var W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  var RPR = '<w:rPr><w:rFonts w:ascii="Kalpurush" w:hAnsi="Kalpurush" w:eastAsia="Kalpurush" w:cs="Kalpurush"/><w:lang w:val="en-US" w:bidi="bn-BD"/></w:rPr>';
-  function docxBlob(text, ttf) {
+  function docxBlob(text, ttf, font, ansi) {
+    font = font || 'Kalpurush';
+    var LANG = ansi ? '<w:lang w:val="en-US"/>' : '<w:lang w:val="en-US" w:bidi="bn-BD"/>';
+    var RPR = '<w:rPr><w:rFonts w:ascii="' + font + '" w:hAnsi="' + font + '" w:eastAsia="' + font + '" w:cs="' + font + '"/>' + LANG + '</w:rPr>';
     var XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
     var paras = text.replace(/\r\n?/g, '\n').split('\n').map(function (line) {
       if (!line) return '<w:p/>';
@@ -36399,8 +36408,8 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>' +
       '</w:body></w:document>');
     add('word/styles.xml', XML + '<w:styles ' + W_NS + '><w:docDefaults><w:rPrDefault><w:rPr>' +
-      '<w:rFonts w:ascii="Kalpurush" w:hAnsi="Kalpurush" w:eastAsia="Kalpurush" w:cs="Kalpurush"/><w:sz w:val="28"/><w:szCs w:val="28"/>' +
-      '<w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="bn-BD"/></w:rPr></w:rPrDefault>' +
+      '<w:rFonts w:ascii="' + font + '" w:hAnsi="' + font + '" w:eastAsia="' + font + '" w:cs="' + font + '"/><w:sz w:val="28"/><w:szCs w:val="28"/>' +
+      (ansi ? '<w:lang w:val="en-US" w:eastAsia="en-US"/>' : '<w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="bn-BD"/>') + '</w:rPr></w:rPrDefault>' +
       '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
       '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/></w:style>' +
@@ -36408,7 +36417,7 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     add('word/settings.xml', XML + '<w:settings ' + W_NS + '>' + (ttf ? '<w:embedTrueTypeFonts/>' : '') +
       '<w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:themeFontLang w:val="en-US" w:bidi="bn-BD"/>' +
       '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>');
-    add('word/fontTable.xml', XML + '<w:fonts ' + W_NS + '><w:font w:name="Kalpurush"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>' +
+    add('word/fontTable.xml', XML + '<w:fonts ' + W_NS + '><w:font w:name="' + font + '"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>' +
       (ttf ? '<w:embedRegular r:id="rId1" w:fontKey="{' + guid + '}"/>' : '') + '</w:font></w:fonts>');
     if (ttf) {
       add('word/_rels/fontTable.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
@@ -36439,6 +36448,25 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
     var d = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
     return 'Swati-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.docx';
   }
+  function fileName(suffix, ext) { return docxName().replace(/\.docx$/, (suffix ? '-' + suffix : '') + '.' + ext); }
+  // kind: 'docx' or 'pdf'; o: { font, ansi, suffix, label }
+  function exportText(kind, text, o, btn) {
+    if (!text.trim()) { toast('আগে কিছু লিখুন বা বলুন'); return; }
+    var fontName = o.ansi ? 'Siyam Rupali ANSI' : 'Kalpurush', label = o.ansi ? 'Siyam Rupali ANSI (বিজয়)' : 'কালপুরুষ';
+    if (btn) btn.disabled = true;
+    var make = kind === 'pdf'
+      ? Promise.all([pageFontTTF(fontName), harfbuzz()]).then(function (r) {
+          return SwatiPDF.build({ text: text, font: r[0], hb: r[1], sizePt: 14, title: 'স্বাতী বাংলা লিখন', licensed: true, ansi: !!o.ansi });
+        }).then(function (bytes) { return new Blob([bytes], { type: 'application/pdf' }); })
+      : pageFontTTF(fontName).then(function (t) { return docxBlob(text, t, fontName, o.ansi); }, function () { return docxBlob(text, null, fontName, o.ansi); });
+    return make.then(function (blob) {
+      return saveBlob(blob, fileName(o.suffix, kind)).then(function (ok) {
+        if (ok) toast((kind === 'pdf' ? 'PDF' : 'Word') + ' ফাইল তৈরি হয়েছে (' + label + ' ফন্টসহ)' + (kind === 'pdf' ? ' — সরাসরি প্রিন্ট বা পাঠাতে পারবেন' : ''));
+      });
+    }, function () { toast((kind === 'pdf' ? 'PDF' : 'Word') + ' ফাইল তৈরি করা গেল না'); })
+      .then(function () { if (btn) btn.disabled = false; }, function () { if (btn) btn.disabled = false; });
+  }
+  window.SwatiExport = exportText;
   window.SwatiDocx = { build: function (text) { return kalpurushTTF().then(function (t) { return docxBlob(text, t); }, function () { return docxBlob(text, null); }); } };
   $('ph-docx').addEventListener('click', function () {
     commitWord();
@@ -36482,6 +36510,10 @@ if (typeof module === 'object' && module.exports) module.exports = SwatiSuggest;
       return saveBlob(blob, docxName().replace(/\.docx$/, '.pdf')).then(function (ok) { if (ok) toast('PDF ফাইল তৈরি হয়েছে (কালপুরুষ ফন্টসহ) — সরাসরি প্রিন্ট বা পাঠাতে পারবেন'); });
     }, function () { toast('PDF ফাইল তৈরি করা গেল না'); }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
   });
+  $('b2u-docx').addEventListener('click', function () { exportText('docx', $('b2u-out').value, { suffix: 'unicode' }, this); });
+  $('b2u-pdf').addEventListener('click', function () { exportText('pdf', $('b2u-out').value, { suffix: 'unicode' }, this); });
+  $('u2b-docx').addEventListener('click', function () { exportText('docx', $('u2b-out').value, { suffix: 'bijoy', ansi: true }, this); });
+  $('u2b-pdf').addEventListener('click', function () { exportText('pdf', $('u2b-out').value, { suffix: 'bijoy', ansi: true }, this); });
   setTimeout(function () { kalpurushTTF().catch(function () {}); }, 3000);    // prepare the font in the background
 
   /* ---------------- খ. Bijoy -> Unicode ---------------- */

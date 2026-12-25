@@ -1,5 +1,5 @@
 /* Swati service worker: keeps the app working offline. Cache name changes with every new build. */
-const CACHE = 'swati-f8692228cd';
+const CACHE = 'swati-1b2affb18e';
 const LIB = 'swati-lib';           // speech engine files, kept across versions
 const FILES = [
   "./",
